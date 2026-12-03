@@ -8,6 +8,9 @@ from .config import settings
 from . import bm25 as bm25_index
 from .embeddings import embed_texts, embed_query
 
+from .attck_loader import load_attck_data
+from . import bm25 as bm25_index
+
 _client = chromadb.PersistentClient(
     path=settings.chroma_persist_dir,
     settings=ChromaSettings(anonymized_telemetry=False),
@@ -57,32 +60,81 @@ def query_frameworks(query: str, top_k: int, framework: Optional[str] = None) ->
     return _flatten(result)
 
 
-def seed_framework_chunks(framework: str, chunks: List[Dict[str, str]], force: bool = False) -> None:
-    """chunks: list of dicts with at least {"id": control_id, "text": control_text}.
-    Optional keys (title, version, source_url, function, category) are carried
-    through into Chroma metadata for citation/transparency in reports.
-    If force=True, replaces any existing entries for this framework (used when
-    loading verbatim official text over the built-in paraphrased seed)."""
+
+def seed_framework_chunks(
+    framework: str,
+    chunks: List[Dict[str, str]],
+    force: bool = False,
+    batch_size: int = 256
+) -> None:
+    """
+    Seed framework chunks into ChromaDB in batches.
+
+    Each chunk must contain at least:
+        {"id": control_id, "text": control_text}
+
+    Optional metadata:
+        title, version, source_url, function, category
+
+    If force=True, existing entries for this framework are deleted
+    before inserting the new dataset.
+    """
+
     if not chunks:
+        print(f"[Vectorstore] No chunks supplied for {framework}")
         return
+
+    # Check whether this framework has already been seeded.
     existing = _frameworks.get(where={"framework": framework})
+
     if existing["ids"]:
         if not force:
-            return  # already seeded, leave as-is
+            print(f"[Vectorstore] {framework} already contains " f"{len(existing['ids'])} records. Skipping.")
+            return
+
+        print(f"[Vectorstore] Replacing existing {framework} records...")
         _frameworks.delete(ids=existing["ids"])
 
-    ids = [f"{framework}::{c['id']}" for c in chunks]
-    texts = [c["text"] for c in chunks]
-    metadatas = []
-    for c in chunks:
-        meta = {"framework": framework, "control_id": c["id"], "source_type": "built_in"}
-        for optional_key in ("title", "version", "source_url", "function", "category"):
-            if c.get(optional_key):
-                meta[optional_key] = c[optional_key]
-        metadatas.append(meta)
-    embeddings = embed_texts(texts)
-    _frameworks.add(ids=ids, embeddings=embeddings, documents=texts, metadatas=metadatas)
+    total = len(chunks)
+    print(f"[Vectorstore] Seeding {total} records for {framework} " f"in batches of {batch_size}...")
+
+    # Insert records in manageable batches.
+    for start in range(0, total, batch_size):
+        batch = chunks[start:start + batch_size]
+
+        ids = [f"{framework}::{chunk['id']}" for chunk in batch]
+        texts = [ chunk["text"] for chunk in batch ]
+        metadatas = []
+
+        for chunk in batch:
+            meta = {
+                "framework": framework,
+                "control_id": chunk["id"],
+                "source_type": (
+                    "mitre_stix"
+                    if framework == "MITRE_ATTACK"
+                    else "built_in"
+                )
+            }
+
+            for optional_key in ("title", "version", "source_url", "function", "category"):
+                if chunk.get(optional_key):
+                    meta[optional_key] = chunk[optional_key]
+
+            metadatas.append(meta)
+
+        # Generate embeddings for this batch only.
+        embeddings = embed_texts(texts)
+
+        # Insert this batch into ChromaDB.
+        _frameworks.add(ids=ids, embeddings=embeddings, documents=texts, metadatas=metadatas)
+        completed = min(start + batch_size, total)
+        print(f"[Vectorstore] Progress: {completed}/{total} " f"({completed / total * 100:.1f}%)")
+
+    # Update the BM25 index after all records have been inserted.
     bm25_index.mark_dirty(FRAMEWORKS_COLLECTION)
+
+    print(f"[Vectorstore] Successfully seeded {total} records " f"for {framework}.")
 
 
 def load_verbatim_framework_document(framework: str, source_name: str, chunks: List[str]) -> int:
@@ -210,3 +262,13 @@ def _flatten(result: Dict) -> List[Dict]:
     for doc, meta, dist in zip(docs, metas, dists):
         out.append({"text": doc, "metadata": meta, "distance": dist})
     return out
+
+
+def initialize_vectorstore():
+    """Initialize and seed framework data."""
+
+    attck_data = load_attck_data()
+    attck_chunks = load_attck_data()
+
+    seed_framework_chunks(framework="NIST_CSF", chunks=attck_data)
+    seed_framework_chunks(framework="MITRE_ATTACK", chunks=attck_chunks)

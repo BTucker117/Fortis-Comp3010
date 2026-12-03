@@ -8,6 +8,8 @@ from engine import check_model_available
 from .store import init_db
 from .routers import upload, chat, report, engagements
 
+from .attck_loader import load_attck_data
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
