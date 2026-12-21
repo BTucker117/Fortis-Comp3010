@@ -11,9 +11,10 @@ from reportlab.platypus import (
 )
 from reportlab.lib.enums import TA_LEFT
 
-from .schema import SecurityReport, SEVERITY_ORDER
+from .models import SecurityReport, SEVERITY_ORDER
 from .charts import render_severity_chart, render_framework_chart
 from ..structured import is_valid_mermaid
+
 
 SEVERITY_COLORS = {
     "Critical": colors.HexColor("#8B0000"),

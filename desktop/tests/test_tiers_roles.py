@@ -113,47 +113,81 @@ def test_tier_status_includes_extended_keys(temp_models_dir):
         assert "n_ctx" in entry
 
 
+
 def test_current_tier_and_tier_status_with_fake_files(temp_models_dir, monkeypatch):
     from engine.model_manager import current_tier, tier_status, set_selection, TIERS
-    
-    subdir = os.path.join(temp_models_dir, "Llama-3.1-8B-Q3_K_M-GGUF")
-    os.makedirs(subdir)
-    fake_8b = os.path.join(subdir, "Llama-3.1-8B-Q3_K_M-GGUF.gguf")
-    with open(fake_8b, "wb") as f:
-        f.write(b"fake 8b llama gguf")
-    
-    set_selection(fake_8b)
-    
-    assert current_tier() == "8b-llama"
-    
-    status = tier_status()
-    assert status["8b-llama"]["downloaded"] is True
-    assert status["8b-llama"]["active"] is True
-    assert status["7b-coder"]["downloaded"] is False
+    import engine.model_manager as model_manager
+
+    state_file = model_manager._STATE_FILE
+    if os.path.isfile(state_file):
+        with open(state_file, "rb") as f:
+            original_state = f.read()
+    else:
+        original_state = None
+
+    try:
+        subdir = os.path.join(temp_models_dir, "Llama-3.1-8B-Q3_K_M-GGUF")
+        os.makedirs(subdir)
+        fake_8b = os.path.join(subdir, "Llama-3.1-8B-Q3_K_M-GGUF.gguf")
+        with open(fake_8b, "wb") as f:
+            f.write(b"fake 8b llama gguf")
+
+        set_selection(fake_8b)
+
+        assert current_tier() == "8b-llama"
+
+        status = tier_status()
+        assert status["8b-llama"]["downloaded"] is True
+        assert status["8b-llama"]["active"] is True
+        assert status["7b-coder"]["downloaded"] is False
+    finally:
+        if original_state is not None:
+            with open(state_file, "wb") as f:
+                f.write(original_state)
+        elif os.path.exists(state_file):
+            os.remove(state_file)
+
+
 
 
 def test_tier_status_matches_unsloth_filenames(temp_models_dir, monkeypatch):
     from engine.model_manager import current_tier, set_selection
-    
-    filenames_and_expected_tiers = [
-        ("Llama-3.1-8B-Q3_K_M-GGUF.gguf", "8b-llama"),
-        ("Qwen2.5-Coder-7B-Instruct-Q3_K_M.gguf", "7b-coder"),
-        ("DeepSeek-R1-Distill-Qwen-7B-Q3_K_M.gguf", "7b-r1"),
-        ("Qwen3.5-4B-Q4_K_M.gguf", "4b"),
-        ("Qwen3.5-2B-Q4_K_M.gguf", "2b"),
-        ("Qwen3.5-0.8B-Q4_K_M.gguf", "0.8b"),
-        ("Llama-3.2-3B-Q4_K_M.gguf", "3b-llama"),
-        ("Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf", "3b-coder"),
-        ("Qwen2.5-Coder-1.5B-Instruct-Q4_K_M.gguf", "1.5b-coder"),
-    ]
-    
-    for filename, expected_tier in filenames_and_expected_tiers:
-        filepath = os.path.join(temp_models_dir, filename)
-        with open(filepath, "wb") as f:
-            f.write(b"fake gguf")
-        set_selection(filepath)
-        assert current_tier() == expected_tier, f"Expected {expected_tier} for {filename}"
-        os.remove(filepath)
+    import engine.model_manager as model_manager
+
+    state_file = model_manager._STATE_FILE
+    if os.path.isfile(state_file):
+        with open(state_file, "rb") as f:
+            original_state = f.read()
+    else:
+        original_state = None
+
+    try:
+        filenames_and_expected_tiers = [
+            ("Llama-3.1-8B-Q3_K_M-GGUF.gguf", "8b-llama"),
+            ("Qwen2.5-Coder-7B-Instruct-Q3_K_M.gguf", "7b-coder"),
+            ("DeepSeek-R1-Distill-Qwen-7B-Q3_K_M.gguf", "7b-r1"),
+            ("Qwen3.5-4B-Q4_K_M.gguf", "4b"),
+            ("Qwen3.5-2B-Q4_K_M.gguf", "2b"),
+            ("Qwen3.5-0.8B-Q4_K_M.gguf", "0.8b"),
+            ("Llama-3.2-3B-Q4_K_M.gguf", "3b-llama"),
+            ("Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf", "3b-coder"),
+            ("Qwen2.5-Coder-1.5B-Instruct-Q4_K_M.gguf", "1.5b-coder"),
+        ]
+
+        for filename, expected_tier in filenames_and_expected_tiers:
+            filepath = os.path.join(temp_models_dir, filename)
+            with open(filepath, "wb") as f:
+                f.write(b"fake gguf")
+            set_selection(filepath)
+            assert current_tier() == expected_tier, f"Expected {expected_tier} for {filename}"
+            os.remove(filepath)
+    finally:
+        if original_state is not None:
+            with open(state_file, "wb") as f:
+                f.write(original_state)
+        elif os.path.exists(state_file):
+            os.remove(state_file)
+
 
 
 # ---- _pick_gguf_file quant selection tests ----------------------------------
@@ -390,37 +424,79 @@ def test_model_select_sets_n_ctx_from_tier(monkeypatch):
     from fastapi.testclient import TestClient
     from core.config import settings
     import engine.model_manager as model_manager
+    import engine.llama_engine as llama_engine
     import tempfile
     import os
-    
+
+    state_file = model_manager._STATE_FILE
+
+    if os.path.isfile(state_file):
+        with open(state_file, "rb") as f:
+            original_state = f.read()
+    else:
+        original_state = None
+
     original_n_ctx = settings.n_ctx
-    
+    original_selection = model_manager.current_selection()
+    original_model_path = os.environ.get("FORTIS_MODEL_PATH")
+
     tmpdir = tempfile.mkdtemp(prefix="fortis-test-select-")
-    fake_model = os.path.join(tmpdir, "Llama-3.1-8B-Q3_K_M-GGUF.gguf")
+    fake_model = os.path.join(
+        tmpdir, "Llama-3.1-8B-Q3_K_M-GGUF.gguf"
+    )
+
     with open(fake_model, "wb") as f:
         f.write(b"fake 8b llama")
-    
+
     def mock_list_local_models():
-        return [{"path": fake_model, "name": "Llama-3.1-8B-Q3_K_M-GGUF.gguf", "size_gb": 3.9}]
-    
-    monkeypatch.setattr(model_manager, "list_local_models", mock_list_local_models)
-    
+        return [{
+            "path": fake_model,
+            "name": "Llama-3.1-8B-Q3_K_M-GGUF.gguf",
+            "size_gb": 3.9,
+        }]
+
+    monkeypatch.setattr(
+        model_manager, "list_local_models", mock_list_local_models
+    )
+
     captured_n_ctx = {}
-    
     original_set_selection = model_manager.set_selection
-    
+
     def capture_set_selection(path):
         original_set_selection(path)
-        captured_n_ctx["n_ctx"] = model_manager.TIERS.get("8b-llama", {}).get("n_ctx", 8192)
-    
-    monkeypatch.setattr(model_manager, "set_selection", capture_set_selection)
-    
-    with TestClient(app) as client:
-        resp = client.post("/api/model/select", json={"tier": "8b-llama"})
-        assert resp.status_code == 200
-        data = resp.json()
-        assert data["status"] == "selected"
-    
-    assert captured_n_ctx.get("n_ctx") == 12288
-    
-    settings.n_ctx = original_n_ctx
+        captured_n_ctx["n_ctx"] = model_manager.TIERS.get(
+            "8b-llama", {}
+        ).get("n_ctx", 8192)
+
+    monkeypatch.setattr(
+        model_manager, "set_selection", capture_set_selection
+    )
+
+    try:
+        with TestClient(app) as client:
+            resp = client.post(
+                "/api/model/select",
+                json={"tier": "8b-llama"},
+            )
+            assert resp.status_code == 200
+            data = resp.json()
+            assert data["status"] == "selected"
+
+        assert captured_n_ctx.get("n_ctx") == 12288
+
+    finally:
+        if original_state is not None:
+            with open(state_file, "wb") as f:
+                f.write(original_state)
+        elif os.path.exists(state_file):
+            os.remove(state_file)
+
+        if original_model_path is not None:
+            os.environ["FORTIS_MODEL_PATH"] = original_model_path
+        else:
+            os.environ.pop("FORTIS_MODEL_PATH", None)
+
+        # Ensure the fake model is never retained by the engine.
+        if llama_engine._STATE.get("path") == fake_model:
+            llama_engine.unload()
+

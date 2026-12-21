@@ -36,7 +36,7 @@ def current_model_path() -> Optional[str]:
     Priority: FORTIS_MODEL_PATH env var, then the model manager's selection,
     then the newest GGUF in the models dir."""
     env = os.getenv("FORTIS_MODEL_PATH")
-    if env and os.path.isfile(env):
+    if env and _is_plausible_gguf(env):
         return env
     try:
         from engine.model_manager import current_selection
@@ -394,3 +394,12 @@ def unload() -> None:
         _STATE["path"] = None
         _STATE["error"] = None
         _STATE["offload_level"] = None
+
+def _is_plausible_gguf(path: str) -> bool:
+    try:
+        return (
+            os.path.isfile(path)
+            and os.path.getsize(path) > 100 * 1024 * 1024
+        )
+    except OSError:
+        return False

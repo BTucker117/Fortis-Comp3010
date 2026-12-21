@@ -18,7 +18,10 @@ from fastapi.testclient import TestClient
 
 from core.main import app as core_app
 from server.app import app as server_app
-from core.reports.schema import SecurityReport
+from core.reports.models import SecurityReport, SEVERITY_ORDER
+
+
+
 
 FAKE_REPORT = {
     "title": "Test Engagement Security Assessment",

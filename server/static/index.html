@@ -83,7 +83,7 @@ button:focus-visible, .eng-item:focus-visible, #input:focus-visible, select:focu
 .msg .who { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
 .msg.user .bubble { background: rgba(91,143,196,.06); border: none; border-left: 2px solid var(--accent2); color: #b8c2cc; }
 .msg.assistant .bubble { background: var(--bg2); border: 1px solid var(--border); }
-.bubble { border-radius: 8px; padding: 12px 16px; line-height: 1.6; font-size: 15px; word-wrap: break-word; word-break: break-word; }
+.bubble { border-radius: 8px; padding: 12px 16px; line-height: 1.6; font-size: 15px; word-wrap: break-word; word-break: break-word; user-select: text;}
 .bubble pre { background: #0b0f14; border: 1px solid var(--border); border-radius: 6px; padding: 10px; overflow-x: auto; margin: 8px 0; font-size: 13px; font-family: var(--font-mono); }
 .mermaid-block { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 10px 0; overflow-x: auto; }
 .mermaid-block svg { max-width: 100%; height: auto; }
@@ -115,6 +115,7 @@ button:focus-visible, .eng-item:focus-visible, #input:focus-visible, select:focu
 .bubble em { color: var(--muted); }
 .bubble > :first-child { margin-top: 0; }
 .bubble > :last-child { margin-bottom: 0; }
+.bubble pre, .bubble code { user-select: text; }
 .sev-critical { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; color: var(--crit); background: rgba(196,58,69,.14); vertical-align: text-bottom; }
 .sev-high { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; color: var(--high); background: rgba(217,107,41,.14); vertical-align: text-bottom; }
 .sev-medium { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; color: var(--med); background: rgba(201,162,39,.14); vertical-align: text-bottom; }
@@ -256,6 +257,8 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18
       <div id="report-progress-detail"></div>
     </div>
     <div id="status-line" aria-live="polite"></div>
+    <button id="btn-generate-report" class="primary">Generate Report</button>
+    <button class="primary" id="download-report-link" download href="#">Download Report</button>
   </div>
 </main>
 
@@ -378,6 +381,20 @@ function renderMd(text) {
       return tmp.innerHTML;
     });
   }
+  
+  html = html.replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g, (match, codeEscaped) => {
+    const raw = decodeHtml(codeEscaped);
+    const block = document.createElement('div');
+    block.className = 'mermaid-block';
+    block.dataset.raw = raw;
+    const pre = document.createElement('pre');
+    pre.className = 'mermaid-src';
+    pre.textContent = raw;
+    block.appendChild(pre);
+    const tmp = document.createElement('div');
+    tmp.appendChild(block);
+    return tmp.innerHTML;
+  });
   // severity highlighting via TreeWalker
   const container = document.createElement('div');
   container.innerHTML = html;
@@ -1044,6 +1061,45 @@ async function refreshHardwareInfo() {
     hardwareInfo = st.hardware || null;
   } catch { hardwareInfo = null; }
 }
+
+document.getElementById('btn-generate-report').onclick = async () => {
+  if (!activeId) {
+    status('No active engagement to generate a report for.', true);
+    return;
+  }
+
+  try {
+    // Generate the report
+    const response = await api('/report/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        engagement_id: activeId,
+        format: 'pdf'
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    const result = await response.json();
+
+    // Download the generated PDF
+    const downloadLink = document.createElement('a');
+    downloadLink.href = result.download_url;
+    downloadLink.download = result.filename;
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+
+    status('Report generated successfully.');
+  } catch (e) {
+    status('Failed to generate report: ' + e.message, true);
+  }
+};
+
+
 
 /* ---------- composer ---------- */
 const input = $('input');

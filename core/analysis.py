@@ -206,22 +206,44 @@ def _engagement_header(engagement_id: str) -> str:
 async def _call_json(system_prompt: str, user_content: str) -> Dict:
     try:
         return await _call_json_once(system_prompt, user_content)
-    except (json.JSONDecodeError, ValueError):
+    except json.JSONDecodeError:
         logger.warning("Malformed analysis JSON; retrying once")
+    except ValueError as exc:
+        if "malformed output" not in str(exc).lower():
+            raise
+        logger.warning("Malformed analysis JSON; retrying once")
+
     try:
         return await _call_json_once(system_prompt, user_content)
-    except (json.JSONDecodeError, ValueError):
-        logger.error("Model returned invalid JSON twice")
+    except json.JSONDecodeError:
+        logger.exception("Model returned invalid JSON twice")
         raise ValueError("Analysis model returned malformed output. Try again.")
+
 
 
 async def _call_json_once(system_prompt: str, user_content: str) -> Dict:
     raw = await chat(
-        [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_content}],
+        [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_content},
+        ],
         temperature=0.1,
         json_mode=True,
     )
-    return _parse_json_response(raw)
+
+    if not isinstance(raw, str):
+        logger.error("Analysis model returned unexpected type: %s",type(raw).__name__,)
+        raise ValueError("Analysis model returned a non-text response.")
+
+    try:
+        return _parse_json_response(raw)
+    except (json.JSONDecodeError, ValueError) as exc:
+        logger.error("Analysis JSON parsing failed: %s",exc,)
+        logger.error("Analysis response length: %d characters",len(raw),)
+        logger.error("Analysis response preview: %r",raw[:1500],)
+        logger.error("Analysis response ending: %r",raw[-500:],)
+        raise
+
 
 
 def _parse_json_response(text: str) -> Dict:

@@ -9,6 +9,7 @@ from core.reports.schema import SecurityReport, Finding, severity_counts, framew
 from core.reports.charts import render_severity_chart, render_framework_chart
 from core.reports.docx_report import render_docx
 from core.reports.pptx_report import render_pptx
+from core.reports.models import SecurityReport, SEVERITY_ORDER
 from core.reports.pdf_report import render_pdf
 
 

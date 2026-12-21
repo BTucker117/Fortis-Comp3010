@@ -1,10 +1,10 @@
 import logging
 from typing import Optional
-
-from .schema import SecurityReport, severity_counts, framework_counts
+from .models import SecurityReport
+from .utils import severity_counts, framework_counts
+from ..structured import is_valid_mermaid
 
 logger = logging.getLogger(__name__)
-
 
 def render_severity_chart(report: SecurityReport, output_path: str) -> Optional[str]:
     try:
@@ -27,14 +27,12 @@ def render_severity_chart(report: SecurityReport, output_path: str) -> Optional[
         ax.spines["bottom"].set_visible(True)
         ax.spines["left"].set_visible(True)
 
-        fig.savefig(output_path, dpi=150, bbox_inches="tight")
-        return output_path
-    except Exception as e:
-        logger.warning("Failed to render severity chart: %s", e)
-        return None
+        fig.savefig(output_path, dpi=150)
     finally:
         if "fig" in locals():
             plt.close(fig)
+    return output_path
+
 
 
 def render_framework_chart(report: SecurityReport, output_path: str) -> Optional[str]:

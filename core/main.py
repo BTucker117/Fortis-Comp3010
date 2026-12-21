@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, APIRouter, Depends, File, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from .frameworks import seed_all_frameworks, FRAMEWORK_NAMES
@@ -10,8 +10,19 @@ from .routers import upload, chat, report, engagements
 
 from .attck_loader import load_attck_data
 
+import os
+import tempfile
+from datetime import datetime
+from .reports.models import SecurityReport
+from .reports.pdf_report import render_pdf
+from .structured import is_valid_mermaid
+from .reports.charts import render_severity_chart, render_framework_chart
+from .store import get_engagement
+
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+router = APIRouter()
 
 app = FastAPI(title="Fortis — AI Cybersecurity Advisor", version="1.0.0")
 

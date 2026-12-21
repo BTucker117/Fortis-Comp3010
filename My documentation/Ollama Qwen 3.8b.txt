@@ -2738,8 +2738,1555 @@ I have now found what I think is the GUI file, it is a html file. Can you tell m
 
 ---
 
+To make the prompt and response text in your HTML-based Fortis GUI selectable, you need to ensure that the text elements are not restricted by CSS or JavaScript. Here's a step-by-step guide to achieve this:
+
+---
+
+### **1. Inspect the HTML Structure**
+The chat messages are rendered inside a `div` with the class `.bubble`, which is nested inside a `.msg` container. The text is typically placed in a `div` or `span` within these containers.
+
+---
+
+### **2. Check for CSS Restrictions**
+By default, text inside `div` elements is selectable. However, if the text is inside a `pre` tag, `code`, or a `span` with `user-select: none;`, it may not be selectable.
+
+In your CSS, ensure that the `.bubble` class allows text selection. If you're using markdown rendering (like `markdown-it`), it might wrap text in `pre` or `code` tags, which are not selectable by default.
+
+---
+
+### **3. Add CSS to Enable Text Selection**
+To force text selection in the `.bubble` class, add the following CSS rule to your stylesheet:
+
+```css
+.bubble {
+  user-select: text; /* Ensures text is selectable */
+}
+```
+
+If the text is inside a `pre` or `code` block, apply the same rule to those elements:
+
+```css
+.bubble pre, .bubble code {
+  user-select: text;
+}
+```
+
+---
+
+### **4. Modify the JavaScript Rendering**
+If the text is being rendered using markdown (via `markdown-it`), ensure that the output does not wrap text in `pre` or `code` tags unless necessary. You can customize the rendering to use `div` elements instead of `pre` for regular text:
+
+```javascript
+function renderMd(text) {
+  let html = md.render(text || '');
+  // Replace pre tags with divs for regular text
+  html = html.replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g, (match, codeEscaped) => {
+    const raw = decodeHtml(codeEscaped);
+    const block = document.createElement('div');
+    block.className = 'mermaid-block';
+    block.dataset.raw = raw;
+    const pre = document.createElement('pre');
+    pre.className = 'mermaid-src';
+    pre.textContent = raw;
+    block.appendChild(pre);
+    const tmp = document.createElement('div');
+    tmp.appendChild(block);
+    return tmp.innerHTML;
+  });
+  return html;
+}
+```
+
+---
+
+### **5. Test in Different Browsers**
+Ensure that the text is selectable across different browsers. Some browsers may have default settings that affect text selection. You can use browser developer tools to inspect the elements and verify the `user-select` property.
+
+---
+
+### **6. Handle JavaScript Events**
+If there are any JavaScript events (like `onselect` or `onmousedown`) that prevent text selection, remove or modify them to allow selection.
+
+---
+
+### **Summary**
+By ensuring that the `.bubble` class (and any nested elements) have `user-select: text;`, you can make the text selectable in your Fortis GUI. This approach works for both static and dynamically generated content. If the text is inside markdown-rendered `pre` or `code` blocks, adjust the rendering logic to avoid these restrictions.
 
 
+######################################################################################################################################
+
+Now that that is working. Can you help me to get the reports working. currently there i a button to open the reports folder but no way to actually generate those reports:
+$('btn-close-eng').onclick = async () => {
+if (!activeId) { status('No active engagement to close.', true); return; }
+const eng = engagements.find(e => e.id === activeId);
+if (!eng) return;
+const confirmed = confirm(`Close engagement "${eng.client_name} — ${eng.name}"?\n\nThis marks the engagement closed. Documents and reports are kept.`);
+if (!confirmed) return;
+try {
+await api(`/engagements/${activeId}/status`, {
+method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ status: 'closed' }),
+});
+await loadEngagements();
+status('Engagement closed.');
+} catch (e) {
+status('Close failed: ' + e.message, true);
+}
+};
+
+$('btn-open-reports').onclick = async () => {
+try {
+await api('/api/reports/open-folder', { method: 'POST' });
+status('Reports folder opened.');
+} catch (e) {
+status('Could not open reports folder: ' + e.message, true);
+}
+};
+/* ---------- hardware / report-progress ---------- */
+let hardwareInfo = null;
+let rpPollGen = 0;
+let rpSeenActive = false;
+let rpFalseStreak = 0;
+let rpHideTimer = null;
+
+function looksLikeReportRequest(text) {
+const t = (text || '').toLowerCase();
+if (/^\/report\b/.test(t)) return true;
+const action = /\b(generate|create|give|make|produce|write|export|download|build)\b/;
+const deliverable = /\b(report|deck|presentation|docx|pptx|pdf|write-?up)\b/;
+return action.test(t) && deliverable.test(t);
+}
+
+function reportProgressCpuSuffix() {
+const h = hardwareInfo;
+return (h && h.offload === 'cpu') ? '(CPU mode — this can take several minutes)' : '';
+}
+
+function startReportProgressPoll() {
+rpPollGen++;
+rpSeenActive = false;
+rpFalseStreak = 0;
+if (rpHideTimer) { clearTimeout(rpHideTimer); rpHideTimer = null; }
+$('report-progress').style.display = 'none';
+pollReportProgress(rpPollGen);
+}
+
+function pollReportProgress(gen) {
+fetch('/api/report/progress').then(async (r) => {
+if (!r.ok) throw new Error('http ' + r.status);
+return r.json();
+}).then((p) => showReportProgress(p, gen)).catch(() => {
+if (gen !== rpPollGen) return;
+rpPollGen++;
+$('report-progress').style.display = 'none';
+});
+}
+
+function showReportProgress(p, gen) {
+if (gen !== rpPollGen) return;
+if (!p || !p.active) {
+rpFalseStreak++;
+if (rpSeenActive || rpFalseStreak >= 3) { finishReportProgress(gen); return; }
+} else {
+rpSeenActive = true;
+rpFalseStreak = 0;
+}
+const stages = { map: 'Analyzing document batches', reduce: 'Merging findings', render: 'Building document' };
+const done = Number(p && p.done) || 0;
+const total = Number(p && p.total) || 0;
+$('report-progress-stage').textContent = Object.prototype.hasOwnProperty.call(stages, p && p.stage) ? stages[p.stage] : 'Working…';
+const bar = $('report-progress-bar');
+if (total > 0) {
+const pct = Math.max(0, Math.min(100, Math.round((done / total) * 100)));
+bar.classList.remove('indeterminate');
+bar.firstElementChild.style.width = pct + '%';
+bar.setAttribute('aria-valuenow', String(pct));
+$('report-progress-count').textContent = done + ' / ' + total;
+} else {
+bar.classList.add('indeterminate');
+bar.firstElementChild.style.width = '';
+bar.setAttribute('aria-valuenow', '0');
+$('report-progress-count').textContent = '';
+}
+const bits = [];
+if (p && p.stage === 'render') bits.push('Finishing up…');
+if (p && typeof p.detail === 'string' && p.detail.trim()) bits.push(p.detail.trim());
+const cpu = reportProgressCpuSuffix();
+if (cpu) bits.push(cpu);
+$('report-progress-detail').textContent = bits.join(' ');
+$('report-progress').style.display = 'block';
+setTimeout(() => { if (gen === rpPollGen) pollReportProgress(gen); }, 800);
+}
+
+function finishReportProgress(gen) {
+if (gen !== rpPollGen) return;
+rpPollGen++;
+rpHideTimer = setTimeout(() => {
+$('report-progress').style.display = 'none';
+rpHideTimer = null;
+}, 1500);
+}
+Lets go one step at a time, do not show too much. Do I need to add a new directory or can I just put the code into the core, or is there a javascript library that we can use ?
+
+---
+
+To implement report generation in your Fortis application, you’ll need to **integrate the report generation logic into the backend** (FastAPI) and **update the frontend** to trigger it. Here's how to proceed step-by-step:
+
+---
+
+### **1. Backend: Report Generation Logic**
+You need to implement the report generation in your FastAPI backend. This can be done using libraries like `pdfkit` (for PDFs) or `pandas` for tabular data. Here’s an example using `pdfkit`:
+
+#### **Install Dependencies**
+```bash
+pip install pdfkit
+```
+
+#### **Backend Code (FastAPI)**
+Add a route to generate reports:
+```python
+from fastapi import APIRouter, Depends, File, UploadKinds, HTTPException
+from fastapi.responses import FileResponse
+import pdfkit
+import os
+from datetime import datetime
+
+router = APIRouter()
+
+# Define the report directory
+REPORT_DIR = "reports"
+os.makedirs(REPORT_DIR, exist_ok=True)
+
+@router.post("/api/report/generate")
+async def generate_report(engagement_id: str):
+    # Generate the report content (example: dummy data)
+    report_content = f"Report for engagement {engagement_id}\nGenerated at: {datetime.now()}"
+    
+    # Save the report as a PDF
+    report_path = os.path.join(REPORT_DIR, f"report_{engagement_id}.pdf")
+    pdfkit.from_string(report_content, report_path)
+    
+    return {"report_path": report_path}
+
+@router.get("/api/report/download/{report_id}")
+async def download_report(report_id: str):
+    report_path = os.path.join(REPORT_DIR, report_id)
+    if not os.path.exists(report_path):
+        raise HTTPException(status_code=404, detail="Report not found")
+    return FileResponse(report_path)
+```
+
+---
+
+### **2. Frontend: Trigger Report Generation**
+Update your HTML/JavaScript to allow users to generate reports. Add a button to trigger the report generation and handle progress.
+
+#### **Add a Report Button**
+In your HTML, add a button to generate the report:
+```html
+<button id="btn-generate-report" class="primary">Generate Report</button>
+```
+
+#### **JavaScript to Trigger Report Generation**
+Update your JavaScript to call the backend API and handle the response:
+```javascript
+document.getElementById('btn-generate-report').onclick = async () => {
+  if (!activeId) {
+    status('No active engagement to generate a report for.', true);
+    return;
+  }
+  try {
+    const response = await api('/api/report/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ engagement_id: activeId }),
+    });
+    const reportPath = response.report_path;
+    status(`Report generated: ${reportPath}`, false);
+    // Optionally, trigger download or open the folder
+  } catch (e) {
+    status('Failed to generate report: ' + e.message, true);
+  }
+};
+```
+
+---
+
+### **3. Update the "Open Reports Folder" Button**
+Ensure the `open-reports` button opens the `reports` directory:
+```javascript
+$('btn-open-reports').onclick = async () => {
+  try {
+    await api('/api/reports/open-folder', { method: 'POST' });
+    status('Reports folder opened.');
+  } catch (e) {
+    status('Could not open reports folder: ' + e.message, true);
+  }
+};
+```
+
+---
+
+### **4. Handle Report Progress (Optional)**
+If your backend supports async report generation (e.g., using background tasks), update the `pollReportProgress` function to reflect the progress. This requires the backend to expose a `/api/report/progress` endpoint that returns the current status.
+
+---
+
+### **5. Frontend: Download the Report**
+Add a button to download the generated report:
+```html
+<a id="download-report-link" download href="#">Download Report</a>
+```
+
+Update your JavaScript to set the download link:
+```javascript
+document.getElementById('btn-generate-report').onclick = async () => {
+  // ... existing code ...
+  const reportPath = response.report_path;
+  const downloadLink = document.getElementById('download-report-link');
+  downloadLink.href = `/api/report/download/${reportPath}`;
+  downloadLink.textContent = `Download Report (${reportPath})`;
+  downloadLink.style.display = 'block';
+};
+```
+
+---
+
+### **Summary**
+- **Backend**: Implement report generation using a library like `pdfkit` and save reports to a directory.
+- **Frontend**: Add buttons to trigger report generation, handle progress, and provide download links.
+- **Directory**: Use a dedicated `reports` folder to store generated reports, accessible via the backend API.
+
+This approach ensures reports are generated, stored, and downloadable via the frontend. Let me know if you need help with specific libraries or further integration!
+
+######################################################################################################################################
+
+Lets circle back around. This is the existing pdf_report script. Can you review it and get it linked into the HTML buttons and java script code. We will forget about the report.py script we made before
+
+---
+
+To integrate the `pdf_report.py` script into your existing FastAPI backend and frontend, follow these steps:
+
+---
+
+### **1. Backend Integration (FastAPI)**
+Update your `main.py` to include a new endpoint for generating PDF reports. This endpoint will:
+- Accept an engagement ID.
+- Retrieve the `SecurityReport` data for that engagement.
+- Generate the PDF using `pdf_report.render_pdf`.
+- Return the PDF as a downloadable file.
+
+```python
+# core/main.py
+from fastapi import APIRouter, Depends, File, UploadFile, HTTPException
+from fastapi.responses import FileResponse
+import os
+import tempfile
+from datetime import datetime
+from .pdf_report import render_pdf
+from .schema import SecurityReport
+from .structured import is_valid_mermaid
+from .charts import render_severity_chart, render_framework_chart
+from .store import get_engagement_report  # Assume this fetches the SecurityReport data
+
+router = APIRouter()
+
+@router.post("/api/report/generate")
+async def generate_report(engagement_id: str):
+    # Fetch the SecurityReport data for the given engagement_id
+    report_data = get_engagement_report(engagement_id)
+    if not report_data:
+        raise HTTPException(status_code=404, detail="Engagement not found")
+
+    # Generate the PDF
+    output_path = os.path.join(tempfile.gettempdir(), f"report_{engagement_id}.pdf")
+    render_pdf(report_data, output_path)
+
+    # Return the generated PDF as a downloadable file
+    return FileResponse(output_path, filename=f"report_{engagement_id}.pdf")
+```
+
+---
+
+### **2. Frontend Integration (HTML + JavaScript)**
+Update your HTML file to include a "Generate Report" button and JavaScript to trigger the report generation.
+
+#### **HTML: Add the Button**
+Add the following button inside the `#composer-wrap` div (or any other location):
+
+```html
+<button id="btn-generate-report" class="primary">Generate Report</button>
+```
+
+#### **JavaScript: Trigger Report Generation**
+Update your JavaScript to handle the button click and download the generated PDF:
+
+```javascript
+document.getElementById('btn-generate-report').onclick = async () => {
+  if (!activeId) {
+    status('No active engagement to generate a report for.', true);
+    return;
+  }
+
+  try {
+    const response = await api('/api/report/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ engagement_id: activeId }),
+    });
+
+    // Trigger download
+    const downloadLink = document.createElement('a');
+    downloadLink.href = response.headers.get('content-type') === 'application/pdf' ? response.url : '';
+    downloadLink.download = `report_${activeId}.pdf`;
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+  } catch (e) {
+    status('Failed to generate report: ' + e.message, true);
+  }
+};
+```
+
+---
+
+### **3. Ensure Correct Imports**
+Make sure your `pdf_report.py` is correctly imported in the backend. If it's in the same directory as your `schema.py` and `charts.py`, the import should be:
+
+```python
+from .pdf_report import render_pdf
+```
+
+---
+
+### **4. Directory Structure**
+Ensure your project structure is organized as follows:
+
+```
+Fortis-Comp3010/
+├── core/
+│   ├── main.py
+│   ├── pdf_report.py
+│   ├── schema.py
+│   ├── charts.py
+│   └── structured.py
+├── data/
+├── desktop/
+│   └── tests/
+│       └── test_integration.py
+└── ...
+```
+
+---
+
+### **Summary**
+- **Backend**: Added a `/api/report/generate` endpoint to generate PDF reports using `pdf_report.render_pdf`.
+- **Frontend**: Added a button and JavaScript to trigger the report generation and download the PDF.
+- **Imports**: Ensured correct imports to avoid module errors.
+- **Structure**: Maintained a clean directory structure for clarity and maintainability.
+
+This setup allows users to generate and download PDF reports directly from the frontend, leveraging the `pdf_report.py` script.
+
+######################################################################################################################################
+
+The directory structure is:
+Fortis-Comp3010/
+├── core/
+│ ├── main.py
+│ ├── reports
+│ | ├── schema.py
+│ | ├── charts.py
+│ | └── pdf_report.py
+
+But I have managed to make all of the other additions
+
+---
+
+To integrate the `pdf_report.py` script into your existing FastAPI backend and frontend, follow these steps based on your directory structure:
+
+---
+
+### **1. Correct Import in `core/main.py`**
+Update the import statement in `core/main.py` to correctly reference the `pdf_report.py` file located in `core/reports/`:
+
+```python
+from .reports.pdf_report import render_pdf
+```
+
+This assumes `main.py` is in the `core/` directory, and `pdf_report.py` is in `core/reports/`.
+
+---
+
+### **2. Update the `/api/report/generate` Endpoint**
+Modify your `core/main.py` to include the `/api/report/generate` endpoint that uses `render_pdf`:
+
+```python
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
+import os
+import tempfile
+from datetime import datetime
+from .reports.pdf_report import render_pdf
+from .reports.schema import SecurityReport
+from .reports.charts import render_severity_chart, render_framework_chart
+from .store import get_engagement_report  # Assume this fetches the SecurityReport data
+
+router = APIRouter()
+
+@router.post("/api/report/generate")
+async def generate_report(engagement_id: str):
+    # Fetch the SecurityReport data for the given engagement_id
+    report_data = get_engagement_report(engagement_id)
+    if not report_data:
+        raise HTTPException(status_code=404, detail="Engagement not found")
+
+    # Generate the PDF
+    output_path = os.path.join(tempfile.gettempdir(), f"report_{engagement_id}.pdf")
+    render_pdf(report_data, output_path)
+
+    # Return the generated PDF as a downloadable file
+    return FileResponse(output_path, filename=f"report_{engagement_id}.pdf")
+```
+
+---
+
+### **3. Ensure Correct Imports in `pdf_report.py`**
+Verify that `pdf_report.py` correctly imports dependencies from the `reports` directory:
+
+```python
+from .schema import SecurityReport, SEVERITY_ORDER
+from .charts import render_severity_chart, render_framework_chart
+from ..structured import is_valid_mermaid
+```
+
+This assumes `schema.py` and `charts.py` are in the same `reports` directory as `pdf_report.py`.
+
+---
+
+### **4. Frontend Integration (HTML + JavaScript)**
+Update your HTML to include a "Generate Report" button and JavaScript to trigger the report generation:
+
+#### **HTML: Add the Button**
+```html
+<button id="btn-generate-report" class="primary">Generate Report</button>
+```
+
+#### **JavaScript: Trigger Report Generation**
+```javascript
+document.getElementById('btn-generate-report').onclick = async () => {
+  if (!activeId) {
+    status('No active engagement to generate a report for.', true);
+    return;
+  }
+
+  try {
+    const response = await api('/api/report/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ engagement_id: activeId }),
+    });
+
+    // Trigger download
+    const downloadLink = document.createElement('a');
+    downloadLink.href = response.headers.get('content-type') === 'application/pdf' ? response.url : '';
+    downloadLink.download = `report_${activeId}.pdf`;
+    document.body.appendChild(downloadLink);
+    download
+    document.body.removeChild(downloadLink);
+  } catch (e) {
+    status('Failed to generate report: ' + e.message, true);
+  }
+};
+```
+
+---
+
+### **5. Directory Structure Verification**
+Ensure your project structure matches this:
+
+```
+Fortis-Comp3010/
+├── core/
+│   ├── main.py
+│   ├── reports/
+│   │   ├── schema.py
+│   │   ├── charts.py
+│   │   └── pdf_report.py
+├── data/
+├── desktop/
+│   └── tests/
+│       └── test_integration.py
+└── ...
+```
+
+---
+
+### **6. Final Notes**
+- **Import Paths**: Ensure all imports in `main.py` and `pdf_report.py` are relative to the `core/` directory.
+- **Dependencies**: Confirm that `get_engagement_report`, `render_severity_chart`, and `render_framework_chart` are correctly implemented.
+- **Frontend**: The JavaScript should handle the API call and file download correctly.
+
+By following these steps, you should be able to integrate the `pdf_report.py` script into your backend and frontend, allowing users to generate and download PDF reports seamlessly.
+
+######################################################################################################################################
+
+So I made those changes but got this when starting fortis:
+collected 166 items / 4 errors
+
+======================================================= ERRORS ========================================================
+________________________________ ERROR collecting desktop/tests/test_charts_tables.py _________________________________
+ImportError while importing test module 'C:\Users\ben20\Documents\GitHub\Fortis-Comp3010\desktop\tests\test_charts_tables.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+.venv\Lib\site-packages\_pytest\python.py:528: in importtestmodule
+mod = import_path(
+.venv\Lib\site-packages\_pytest\pathlib.py:640: in import_path
+importlib.import_module(module_name)
+..\..\..\AppData\Local\Programs\Python\Python313\Lib\importlib\__init__.py:88: in import_module
+return _bootstrap._gcd_import(name[level:], package, level)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+???
+<frozen importlib._bootstrap>:1331: in _find_and_load_unlocked
+???
+<frozen importlib._bootstrap>:935: in _load_unlocked
+???
+.venv\Lib\site-packages\_pytest\assertion\rewrite.py:185: in exec_module
+exec(co, module.__dict__)
+desktop\tests\test_charts_tables.py:8: in <module>
+from core.reports.schema import SecurityReport, Finding, severity_counts, framework_counts, SEVERITY_ORDER
+core\reports\schema.py:3: in <module>
+from .pdf_report import render_pdf
+core\reports\pdf_report.py:14: in <module>
+from .schema import SecurityReport, SEVERITY_ORDER
+E ImportError: cannot import name 'SecurityReport' from partially initialized module 'core.reports.schema' (most likely due to a circular import) (C:\Users\ben20\Documents\GitHub\Fortis-Comp3010\core\reports\schema.py)
+_________________________________ ERROR collecting desktop/tests/test_integration.py __________________________________
+ImportError while importing test module 'C:\Users\ben20\Documents\GitHub\Fortis-Comp3010\desktop\tests\test_integration.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+.venv\Lib\site-packages\_pytest\python.py:528: in importtestmodule
+mod = import_path(
+.venv\Lib\site-packages\_pytest\pathlib.py:640: in import_path
+importlib.import_module(module_name)
+..\..\..\AppData\Local\Programs\Python\Python313\Lib\importlib\__init__.py:88: in import_module
+return _bootstrap._gcd_import(name[level:], package, level)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+???
+<frozen importlib._bootstrap>:1331: in _find_and_load_unlocked
+???
+<frozen importlib._bootstrap>:935: in _load_unlocked
+???
+.venv\Lib\site-packages\_pytest\assertion\rewrite.py:185: in exec_module
+exec(co, module.__dict__)
+desktop\tests\test_integration.py:19: in <module>
+from core.main import app as core_app
+core\main.py:10: in <module>
+from .routers import upload, chat, report, engagements
+core\routers\chat.py:13: in <module>
+from .report import generate_report_result
+core\routers\report.py:10: in <module>
+from ..analysis import generate_security_report
+core\analysis.py:31: in <module>
+from .reports.schema import SecurityReport
+core\reports\schema.py:3: in <module>
+from .pdf_report import render_pdf
+core\reports\pdf_report.py:14: in <module>
+from .schema import SecurityReport, SEVERITY_ORDER
+E ImportError: cannot import name 'SecurityReport' from partially initialized module 'core.reports.schema' (most likely due to a circular import) (C:\Users\ben20\Documents\GitHub\Fortis-Comp3010\core\reports\schema.py)
+_______________________________ ERROR collecting desktop/tests/test_report_progress.py ________________________________
+ImportError while importing test module 'C:\Users\ben20\Documents\GitHub\Fortis-Comp3010\desktop\tests\test_report_progress.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+.venv\Lib\site-packages\_pytest\python.py:528: in importtestmodule
+mod = import_path(
+.venv\Lib\site-packages\_pytest\pathlib.py:640: in import_path
+importlib.import_module(module_name)
+..\..\..\AppData\Local\Programs\Python\Python313\Lib\importlib\__init__.py:88: in import_module
+return _bootstrap._gcd_import(name[level:], package, level)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+???
+<frozen importlib._bootstrap>:1331: in _find_and_load_unlocked
+???
+<frozen importlib._bootstrap>:935: in _load_unlocked
+???
+.venv\Lib\site-packages\_pytest\assertion\rewrite.py:185: in exec_module
+exec(co, module.__dict__)
+desktop\tests\test_report_progress.py:9: in <module>
+from core.main import app as core_app
+core\main.py:10: in <module>
+from .routers import upload, chat, report, engagements
+core\routers\chat.py:13: in <module>
+from .report import generate_report_result
+core\routers\report.py:10: in <module>
+from ..analysis import generate_security_report
+core\analysis.py:31: in <module>
+from .reports.schema import SecurityReport
+core\reports\schema.py:3: in <module>
+from .pdf_report import render_pdf
+core\reports\pdf_report.py:14: in <module>
+from .schema import SecurityReport, SEVERITY_ORDER
+E ImportError: cannot import name 'SecurityReport' from partially initialized module 'core.reports.schema' (most likely due to a circular import) (C:\Users\ben20\Documents\GitHub\Fortis-Comp3010\core\reports\schema.py)
+____________________________________ ERROR collecting desktop/tests/test_stress.py ____________________________________
+ImportError while importing test module 'C:\Users\ben20\Documents\GitHub\Fortis-Comp3010\desktop\tests\test_stress.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+.venv\Lib\site-packages\_pytest\python.py:528: in importtestmodule
+mod = import_path(
+.venv\Lib\site-packages\_pytest\pathlib.py:640: in import_path
+importlib.import_module(module_name)
+..\..\..\AppData\Local\Programs\Python\Python313\Lib\importlib\__init__.py:88: in import_module
+return _bootstrap._gcd_import(name[level:], package, level)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+???
+<frozen importlib._bootstrap>:1331: in _find_and_load_unlocked
+???
+<frozen importlib._bootstrap>:935: in _load_unlocked
+???
+.venv\Lib\site-packages\_pytest\assertion\rewrite.py:185: in exec_module
+exec(co, module.__dict__)
+desktop\tests\test_stress.py:20: in <module>
+from core.main import app as core_app
+core\main.py:10: in <module>
+from .routers import upload, chat, report, engagements
+core\routers\chat.py:13: in <module>
+from .report import generate_report_result
+core\routers\report.py:10: in <module>
+from ..analysis import generate_security_report
+core\analysis.py:31: in <module>
+from .reports.schema import SecurityReport
+core\reports\schema.py:3: in <module>
+from .pdf_report import render_pdf
+core\reports\pdf_report.py:14: in <module>
+from .schema import SecurityReport, SEVERITY_ORDER
+E ImportError: cannot import name 'SecurityReport' from partially initialized module 'core.reports.schema' (most likely due to a circular import) (C:\Users\ben20\Documents\GitHub\Fortis-Comp3010\core\reports\schema.py)
+=============================================== short test summary info ===============================================
+ERROR desktop/tests/test_charts_tables.py
+ERROR desktop/tests/test_integration.py
+ERROR desktop/tests/test_report_progress.py
+ERROR desktop/tests/test_stress.py
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! Interrupted: 4 errors during collection !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+================================================== 4 errors in 2.71s ==================================================
+[X] Self-test failed - see output above
+
+---
+
+The circular import issue you're encountering stems from mutual dependencies between `core/reports/schema.py` and `core/reports/pdf_report.py`. Here's a **step-by-step solution** to resolve this and ensure all imports work correctly:
+
+---
+
+### **1. Refactor to Break Circular Dependency**
+Move shared definitions (like `SecurityReport`) to a **centralized module** to avoid circular imports.
+
+#### **Create `models.py` in `core/reports/`**
+```python
+# core/reports/models.py
+from typing import List, Dict, Optional
+from pydantic import BaseModel, Field
+
+SeverityLevel = Literal["Critical", "High", "Medium", "Low", "Informational"]
+FrameworkName = Literal["NIST_CSF", "OWASP_TOP10", "CIS_CONTROLS"]
+
+class Finding(BaseModel):
+    title: str
+    severity: SeverityLevel
+    description: str
+    evidence: str = Field(description="Quoted or paraphrased evidence from the source document")
+    source_file: Optional[str] = None
+    framework: Optional[FrameworkName] = None
+    control_id: Optional[str] = None
+    remediation: str
+
+class SecurityReport(BaseModel):
+    title: str
+    client_context: str = Field(description="One-paragraph summary of what was reviewed")
+    scope: str
+    executive_summary: str
+    findings: List[Finding]
+    overall_risk_rating: SeverityLevel
+    recommendations_summary: List[str]
+    diagram: Optional[str] = Field(default=None, description="Optional mermaid flowchart source describing the client architecture or data flow")
+```
+
+---
+
+### **2. Update `schema.py` to Use `models.py`**
+Replace imports in `schema.py` to use the new `models.py`:
+
+```python
+# core/reports/schema.py
+from .models import SecurityReport, Finding, SEVERITY_ORDER
+from .charts import render_severity_chart, render_framework_chart
+from ..structured import is_valid_mermaid
+```
+
+---
+
+### **3. Update `pdf_report.py` to Use `models.py`**
+Update `pdf_report.py` to import from `models.py` instead of `schema.py`:
+
+```python
+# core/reports/pdf_report.py
+from .models import SecurityReport, SEVERITY_ORDER
+from .charts import render_severity_chart, render_framework_chart
+from ..structured import is_valid_mermaid
+```
+
+---
+
+### **4. Fix Other Import Issues**
+Update any other files that reference `core.reports.schema` to use `core.reports.models` instead. For example, in `core/analysis.py`:
+
+```python
+# core/analysis.py
+from .reports.models import SecurityReport
+```
+
+---
+
+### **5. Update Test Files**
+Ensure test files (e.g., `test_integration.py`) import from the correct module:
+
+```python
+# desktop/tests/test_integration.py
+from core.reports.models import SecurityReport
+```
+
+---
+
+### **6. Verify Directory Structure**
+Ensure your project structure now looks like this:
+
+```
+Fortis-Comp3010/
+├── core/
+│   ├── main.py
+│   ├── reports/
+│   │   ├── models.py
+│   │   ├── schema.py
+│   │   ├── pdf_report.py
+│   │   └── charts.py
+├── data/
+├── desktop/
+│   └── tests/
+│       ├── test_integration.py
+│       └── test_charts_tables.py
+└── ...
+```
+
+---
+
+### **7. Final Notes**
+- **Circular Dependency**: The core issue was mutual imports between `schema.py` and `pdf_report.py`. By centralizing shared models in `models.py`, you break the loop.
+- **Test Files**: Ensure all test files import from `core.reports.models` instead of `core.reports.schema`.
+- **Consistency**: Update all import statements across your codebase to reflect the new structure.
+
+This refactoring eliminates the circular dependency and ensures all imports are clean and modular.
+
+######################################################################################################################################
+
+Currently schema.py has:
+from typing import Dict, List, Literal, Optional
+from pydantic import BaseModel, Field
+from .pdf_report import render_pdf
+
+charts.py:
+import logging
+from typing import Optional
+
+from .schema import SecurityReport, severity_counts, framework_counts
+from .pdf_report import render_pdf
+
+pdf_report.py:
+import os
+import tempfile
+from datetime import datetime
+
+from reportlab.lib.pagesizes import LETTER
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.lib import colors
+from reportlab.platypus import (
+SimpleDocTemplate, Paragraph, Spacer, PageBreak, ListFlowable, ListItem, Image, Table, TableStyle
+)
+from reportlab.lib.enums import TA_LEFT
+
+from .schema import SecurityReport, SEVERITY_ORDER
+from .charts import render_severity_chart, render_framework_chart
+from ..structured import is_valid_mermaid
+
+What do I make them all now, what stays and what gets replaced ?
+
+---
+
+To resolve the circular import issue and organize your code cleanly, follow this structured approach:
+
+---
+
+### **1. Create `models.py` in `core/reports/`**
+Move the `SecurityReport` and `Finding` classes to a new file to break the cycle. This file will hold all model definitions.
+
+```python
+# core/reports/models.py
+from typing import List, Dict, Optional, Literal
+from pydantic import BaseModel, Field
+
+SeverityLevel = Literal["Critical", "High", "Medium", "Low", "Informational"]
+FrameworkName = Literal["NIST_CSF", "OWASP_TOP10", "CIS_CONTROLS"]
+
+class Finding(BaseModel):
+    title: str
+    severity: SeverityLevel
+    description: str
+    evidence: str = Field(description="Quoted or paraphrased evidence from the source document")
+    source_file: Optional[str] = None
+    framework: Optional[FrameworkName] = None
+    control_id: Optional[str] = None
+    remediation: str
+
+class SecurityReport(BaseModel):
+    title: str
+    client_context: str = Field(description="One-paragraph summary of what was reviewed")
+    scope: str
+    executive_summary: str
+    findings: List[Finding]
+    overall_risk_rating: SeverityLevel
+    recommendations_summary: List[str]
+    diagram: Optional[str] = Field(default=None, description="Optional mermaid flowchart source describing the client architecture or data flow")
+```
+
+---
+
+### **2. Update `schema.py` to Use `models.py`**
+Replace the `SecurityReport` and `Finding` imports with the new `models.py` file. Keep the `severity_counts` and `framework_counts` functions as they are, since they are utility functions.
+
+```python
+# core/reports/schema.py
+from typing import Dict, List, Optional
+from pydantic import BaseModel, Field
+from .models import SecurityReport, Finding, SEVERITY_ORDER
+from .charts import render_severity_chart, render_framework_chart
+from ..structured import is_valid_mermaid
+
+def severity_counts(report: SecurityReport) -> Dict[str, int]:
+    counts = {sev: 0 for sev in SEVERITY_ORDER}
+    for finding in report.findings:
+        if finding.severity in counts:
+            counts[finding.severity] += 1
+    return counts
+
+def framework_counts(report: SecurityReport) -> Dict[str, int]:
+    counts: Dict[str, int] = {}
+    for finding in report.findings:
+        if finding.framework:
+            counts[finding.framework] = counts.get(finding.framework, 0) + 1
+    return counts
+```
+
+---
+
+### **3. Update `pdf_report.py` to Use `models.py`**
+Replace the `SecurityReport` and `SEVERITY_ORDER` imports with the new `models.py` file.
+
+```python
+# core/reports/pdf_report.py
+import os
+import tempfile
+from datetime import datetime
+
+from reportlab.lib.pagesizes import LETTER
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.lib import colors
+from reportlab.platypus import (
+    SimpleDocTemplate, Paragraph, Spacer, PageBreak, ListFlowable, ListItem, Image, Table, TableStyle
+)
+from reportlab.lib.enums import TA_LEFT
+
+from .models import SecurityReport, SEVERITY_ORDER
+from .charts import render_severity_chart, render_framework_chart
+from ..structured import is_valid_mermaid
+```
+
+---
+
+### **4. Update `charts.py` to Use `models.py`**
+Replace the `SecurityReport` import with the new `models.py` file. Keep the `render_severity_chart` and `render_framework_chart` functions as they are.
+
+```python
+# core/reports/charts.py
+import logging
+from typing import Optional
+
+from .models import SecurityReport
+from .schema import severity_counts, framework_counts
+from ..structured import is_valid_mermaid
+
+logger = logging.getLogger(__name__)
+
+def render_severity_chart(report: SecurityReport, output_path: str) -> Optional[str]:
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+
+        counts = severity_counts(report)
+        severities = list(counts.keys())
+        values = list(counts.values())
+        colors = ["#8B0000", "#C0392B", "#E67E22", "#218738", "#5D6D7E"]
+
+        fig, ax = plt.subplots(figsize=(8, 5))
+        ax.bar(severities, values, color=colors)
+        ax.set_title("Findings by Severity")
+        ax.set_ylabel("Count")
+        ax.yaxis.set_major_locator(plt.MaxNLocator(integer=True))
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+        ax.spines["bottom"].set_visible(True)
+        ax.spines["left"].set_visible(True)
+
+        fig.savefig(output_path, dpi=15
+```
+
+---
+
+### **5. Update Test Files**
+Update test files (e.g., `test_integration.py`, `test_charts_tables.py`, etc.) to import from `core.reports.models` instead of `core.reports.schema`.
+
+```python
+# desktop/tests/test_integration.py
+from core.reports.models import SecurityReport
+```
+
+---
+
+### **6. Final Directory Structure**
+Ensure your project structure now looks like this:
+
+```
+Fortis-Comp3010/
+├── core/
+│   ├── main.py
+│   ├── reports/
+│   │   ├── models.py
+│   │   ├── schema.py
+│   │   ├── pdf_report.py
+│   │   └── charts.py
+├── data/
+├── desktop/
+│   └── tests/
+│       ├── test_integration.py
+│       ├── test_charts_tables.py
+│       ├── test_report_progress.py
+│       └── test_stress.py
+└── ...
+```
+
+---
+
+### **Summary**
+- **Moved** `SecurityReport` and `Finding` to `models.py` to break the circular import.
+- **Updated** `schema.py`, `pdf_report.py`, and `charts.py` to use `models.py` instead of `schema.py`.
+- **Kept** utility functions like `severity_counts` and `framework_counts` in `schema.py`.
+- **Test files** now import from `models.py` to avoid circular dependencies.
+
+This refactoring eliminates the circular import and ensures all imports are clean and modular.
+
+######################################################################################################################################
+
+We got this error this time:
+======================================================= ERRORS ========================================================
+________________________________ ERROR collecting desktop/tests/test_charts_tables.py _________________________________
+
+"""
+Tests for chart rendering and table integration in reports.
+"""
+import os
+
+import pytest
+
+> from core.reports.schema import SecurityReport, Finding, severity_counts, framework_counts, SEVERITY_ORDER
+
+desktop\tests\test_charts_tables.py:8:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+from typing import Dict, List, Optional
+from pydantic import BaseModel, Field
+from .models import SecurityReport, Finding, SEVERITY_ORDER
+from .utils import severity_counts, framework_counts
+from .charts import render_severity_chart, render_framework_chart
+from ..structured import is_valid_mermaid
+
+> SeverityLevel = Literal["Critical", "High", "Medium", "Low", "Informational"]
+^^^^^^^
+E NameError: name 'Literal' is not defined
+
+core\reports\schema.py:8: NameError
+_________________________________ ERROR collecting desktop/tests/test_integration.py __________________________________
+
+"""
+End-to-end tests of the backend HTTP API, run entirely offline:
+- core.llm.chat is monkeypatched (no real Ollama needed)
+- embeddings use the hash-stub backend (no Hugging Face download needed)
+- Chroma and SQLite run against temp directories (see conftest.py)
+
+This validates the *wiring* -- routing, schema validation, engagement
+scoping, map-reduce triggering, and file rendering -- not model output
+quality. Model quality can only be judged against a real GPU + Ollama setup,
+which this sandbox does not have; see README for the live smoke-test steps.
+"""
+import asyncio
+import io
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+> from core.main import app as core_app
+
+desktop\tests\test_integration.py:19:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+import logging
+
+from fastapi import FastAPI, APIRouter, Depends, File, UploadFile, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+
+from .frameworks import seed_all_frameworks, FRAMEWORK_NAMES
+from engine import check_model_available
+from .store import init_db
+> from .routers import upload, chat, report, engagements
+
+core\main.py:10:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+from typing import List, Dict, Optional
+
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+
+from .. import rag, store
+from .. import report_intent as ri
+from ..config import settings
+from ..condense import condense_query
+from ..rag import ROLE_PRESETS
+from ..structured import FORMAT_INSTRUCTIONS, REPAIR_INSTRUCTIONS, detect_structured_output_request, reply_has_valid_diagram, is_valid_gfm_table
+> from .report import generate_report_result
+
+core\routers\chat.py:13:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+import os
+
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+from .. import report_intent
+from ..config import settings
+from .. import store
+> from ..analysis import generate_security_report
+
+core\routers\report.py:10:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+"""
+Turns an engagement's uploaded documents into a structured SecurityReport.
+
+Two paths, chosen automatically by total content size:
+
+- Flat path (small engagements, <= settings.hierarchical_threshold_tokens of
+uploaded content): every chunk fits comfortably in one context window
+alongside framework references, so a single LLM call produces the full
+report directly. Fast, cheap, and simplest to reason about.
+
+- Map-reduce path (large engagements): flat retrieval would either truncate
+content or blow the context window, silently dropping findings. Instead:
+MAP -- each file's chunks are grouped into token-bounded batches;
+each batch is analyzed independently for candidate findings
+plus a short summary, grounded only in that batch's text.
+REDUCE -- all candidate findings + per-file summaries + framework
+reference context are combined in one final pass that dedupes
+overlapping findings, assigns framework mappings, and writes
+the executive summary / scope / overall risk rating.
+
+Both paths return the same SecurityReport schema, so callers (the report
+router) don't need to know or care which path ran.
+"""
+import json
+import logging
+from typing import List, Dict, Tuple
+
+from . import vectorstore, store, progress
+from .config import settings
+from engine import chat
+> from .reports.schema import SecurityReport
+
+core\analysis.py:31:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+from typing import Dict, List, Optional
+from pydantic import BaseModel, Field
+from .models import SecurityReport, Finding, SEVERITY_ORDER
+from .utils import severity_counts, framework_counts
+from .charts import render_severity_chart, render_framework_chart
+from ..structured import is_valid_mermaid
+
+> SeverityLevel = Literal["Critical", "High", "Medium", "Low", "Informational"]
+^^^^^^^
+E NameError: name 'Literal' is not defined
+
+core\reports\schema.py:8: NameError
+_______________________________ ERROR collecting desktop/tests/test_report_progress.py ________________________________
+
+"""Tests for report-generation progress tracking and the stub-mode report gate."""
+import io
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from core import progress
+> from core.main import app as core_app
+
+desktop\tests\test_report_progress.py:9:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+import logging
+
+from fastapi import FastAPI, APIRouter, Depends, File, UploadFile, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+
+from .frameworks import seed_all_frameworks, FRAMEWORK_NAMES
+from engine import check_model_available
+from .store import init_db
+> from .routers import upload, chat, report, engagements
+
+core\main.py:10:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+from typing import List, Dict, Optional
+
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+
+from .. import rag, store
+from .. import report_intent as ri
+from ..config import settings
+from ..condense import condense_query
+from ..rag import ROLE_PRESETS
+from ..structured import FORMAT_INSTRUCTIONS, REPAIR_INSTRUCTIONS, detect_structured_output_request, reply_has_valid_diagram, is_valid_gfm_table
+> from .report import generate_report_result
+
+core\routers\chat.py:13:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+import os
+
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+from .. import report_intent
+from ..config import settings
+from .. import store
+> from ..analysis import generate_security_report
+
+core\routers\report.py:10:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+"""
+Turns an engagement's uploaded documents into a structured SecurityReport.
+
+Two paths, chosen automatically by total content size:
+
+- Flat path (small engagements, <= settings.hierarchical_threshold_tokens of
+uploaded content): every chunk fits comfortably in one context window
+alongside framework references, so a single LLM call produces the full
+report directly. Fast, cheap, and simplest to reason about.
+
+- Map-reduce path (large engagements): flat retrieval would either truncate
+content or blow the context window, silently dropping findings. Instead:
+MAP -- each file's chunks are grouped into token-bounded batches;
+each batch is analyzed independently for candidate findings
+plus a short summary, grounded only in that batch's text.
+REDUCE -- all candidate findings + per-file summaries + framework
+reference context are combined in one final pass that dedupes
+overlapping findings, assigns framework mappings, and writes
+the executive summary / scope / overall risk rating.
+
+Both paths return the same SecurityReport schema, so callers (the report
+router) don't need to know or care which path ran.
+"""
+import json
+import logging
+from typing import List, Dict, Tuple
+
+from . import vectorstore, store, progress
+from .config import settings
+from engine import chat
+> from .reports.schema import SecurityReport
+
+core\analysis.py:31:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+from typing import Dict, List, Optional
+from pydantic import BaseModel, Field
+from .models import SecurityReport, Finding, SEVERITY_ORDER
+from .utils import severity_counts, framework_counts
+from .charts import render_severity_chart, render_framework_chart
+from ..structured import is_valid_mermaid
+
+> SeverityLevel = Literal["Critical", "High", "Medium", "Low", "Informational"]
+^^^^^^^
+E NameError: name 'Literal' is not defined
+
+core\reports\schema.py:8: NameError
+____________________________________ ERROR collecting desktop/tests/test_stress.py ____________________________________
+
+"""
+Stress tests for the offline suite: large-document ingestion, high-volume
+engagement creation, rapid sequential chat turns, unicode/adversarial input
+at the chat endpoint, and concurrent uploads via threads.
+
+Everything here is offline: hash-stub embeddings (conftest.py), the LLM is
+monkeypatched with canned responses keyed on the system prompt (kept in sync
+with FLAT_SYSTEM_PROMPT / MAP_SYSTEM_PROMPT / REDUCE_SYSTEM_PROMPT wording:
+"ONE batch of excerpts", "already reviewed a client's full document set"),
+and Chroma/SQLite/upload/report dirs are the shared per-session temp dirs.
+No GPU, no real model, no network.
+"""
+import io
+import json
+import threading
+
+import pytest
+from fastapi.testclient import TestClient
+
+> from core.main import app as core_app
+
+desktop\tests\test_stress.py:20:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+import logging
+
+from fastapi import FastAPI, APIRouter, Depends, File, UploadFile, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+
+from .frameworks import seed_all_frameworks, FRAMEWORK_NAMES
+from engine import check_model_available
+from .store import init_db
+> from .routers import upload, chat, report, engagements
+
+core\main.py:10:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+from typing import List, Dict, Optional
+
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+
+from .. import rag, store
+from .. import report_intent as ri
+from ..config import settings
+from ..condense import condense_query
+from ..rag import ROLE_PRESETS
+from ..structured import FORMAT_INSTRUCTIONS, REPAIR_INSTRUCTIONS, detect_structured_output_request, reply_has_valid_diagram, is_valid_gfm_table
+> from .report import generate_report_result
+
+core\routers\chat.py:13:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+import os
+
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+from .. import report_intent
+from ..config import settings
+from .. import store
+> from ..analysis import generate_security_report
+
+core\routers\report.py:10:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+"""
+Turns an engagement's uploaded documents into a structured SecurityReport.
+
+Two paths, chosen automatically by total content size:
+
+- Flat path (small engagements, <= settings.hierarchical_threshold_tokens of
+uploaded content): every chunk fits comfortably in one context window
+alongside framework references, so a single LLM call produces the full
+report directly. Fast, cheap, and simplest to reason about.
+
+- Map-reduce path (large engagements): flat retrieval would either truncate
+content or blow the context window, silently dropping findings. Instead:
+MAP -- each file's chunks are grouped into token-bounded batches;
+each batch is analyzed independently for candidate findings
+plus a short summary, grounded only in that batch's text.
+REDUCE -- all candidate findings + per-file summaries + framework
+reference context are combined in one final pass that dedupes
+overlapping findings, assigns framework mappings, and writes
+the executive summary / scope / overall risk rating.
+
+Both paths return the same SecurityReport schema, so callers (the report
+router) don't need to know or care which path ran.
+"""
+import json
+import logging
+from typing import List, Dict, Tuple
+
+from . import vectorstore, store, progress
+from .config import settings
+from engine import chat
+> from .reports.schema import SecurityReport
+
+core\analysis.py:31:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+from typing import Dict, List, Optional
+from pydantic import BaseModel, Field
+from .models import SecurityReport, Finding, SEVERITY_ORDER
+from .utils import severity_counts, framework_counts
+from .charts import render_severity_chart, render_framework_chart
+from ..structured import is_valid_mermaid
+
+> SeverityLevel = Literal["Critical", "High", "Medium", "Low", "Informational"]
+^^^^^^^
+E NameError: name 'Literal' is not defined
+
+core\reports\schema.py:8: NameError
+=============================================== short test summary info ===============================================
+ERROR desktop/tests/test_charts_tables.py - NameError: name 'Literal' is not defined
+ERROR desktop/tests/test_integration.py - NameError: name 'Literal' is not defined
+ERROR desktop/tests/test_report_progress.py - NameError: name 'Literal' is not defined
+ERROR desktop/tests/test_stress.py - NameError: name 'Literal' is not defined
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! Interrupted: 4 errors during collection !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+================================================== 4 errors in 2.27s ==================================================
+[X] Self-test failed - see output above
+
+---
+
+To resolve the `NameError: name 'Literal' is not defined` errors in your test files, you need to **import `Literal` from `typing`** in the correct files. This is because `Literal` was introduced in Python 3.8 and is part of the `typing` module. If it's not imported explicitly, Python will raise this error when it encounters it.
+
+---
+
+### ✅ **Step 1: Add `from typing import Literal` in `models.py`**
+
+Ensure that `models.py` imports `Literal` at the top of the file:
+
+```python
+# core/reports/models.py
+from typing import List, Dict, Optional, Literal  # ← Add this line
+from pydantic import BaseModel, Field
+```
+
+This ensures that `Literal` is available in `models.py`, which is used by other files like `schema.py` and `utils.py`.
+
+---
+
+### ✅ **Step 2: Ensure `SeverityLevel` is Defined Correctly**
+
+In `models.py`, define `SeverityLevel` using `Literal`:
+
+```python
+# core/reports/models.py
+SeverityLevel = Literal["Critical", "High", "Medium", "Low", "Informational"]
+FrameworkName = Literal["NIST_CSF", "OWASP_TOP10", "CIS_CONTROLS"]
+SEVERITY_ORDER = ["Critical", "High", "Medium", "Low", "Informational"]
+```
+
+---
+
+### ✅ **Step 3: Update `schema.py` to Import from `models.py`**
+
+Ensure `schema.py` imports `SeverityLevel` and `SEVERITY_ORDER` from `models.py`:
+
+```python
+# core/reports/schema.py
+from typing import Dict, List, Optional
+from pydantic import BaseModel, Field
+from .models import SecurityReport, Finding, SEVERITY_ORDER, SeverityLevel
+from .utils import severity_counts, framework_counts
+from .charts import render_severity_chart, render_framework_chart
+from ..structured import is_valid_mermaid
+```
+
+---
+
+### ✅ **Step 4: Update Test Files to Import Correctly**
+
+Ensure all test files import `SecurityReport` and `SEVERITY_ORDER` from `models.py` or the correct module. For example:
+
+```python
+# desktop/tests/test_charts_tables.py
+from core.reports.models import SecurityReport, SEVERITY_ORDER
+from core.reports.schema import severity_counts, framework_counts
+```
+
+---
+
+### ✅ **Step 5: Verify Python Version**
+
+Ensure you are using **Python 3.8 or newer**, as `Literal` was introduced in this version. You can check your Python version with:
+
+```bash
+python --version
+```
+
+If you're using an older version, upgrade to Python 3.8+.
+
+---
+
+### ✅ **Final Directory Structure**
+
+Ensure your project structure is clean and consistent:
+
+```
+Fortis-Comp3010/
+├── core/
+│   ├── reports/
+│   │   ├── models.py
+│   │   ├── schema.py
+│   │   ├── utils.py
+│   │   └── charts.py
+├── data/
+├── desktop/
+│   └── tests/
+│       ├── test_charts_tables.py
+│       ├── test_integration.py
+│       ├── test_report_progress.py
+│       └── test_stress.py
+└── ...
+```
+
+---
+
+### ✅ **Summary**
+
+- **Import `Literal` from `typing`** in `models.py` to resolve the `NameError`.
+- **Ensure all files** correctly import `SeverityLevel` and `SEVERITY_ORDER` from `models.py`.
+- **Verify your Python version** is 3.8 or newer to use `Literal`.
+
+This will eliminate the `NameError` and ensure all modules can access the required types cleanly.
 
 
 
