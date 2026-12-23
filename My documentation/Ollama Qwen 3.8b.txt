@@ -4288,6 +4288,179 @@ Fortis-Comp3010/
 
 This will eliminate the `NameError` and ensure all modules can access the required types cleanly.
 
+######################################################################################################################################
 
+So with everything that we have added to fix the reporting and additional MITRE Database which personalisation requirements have we made so far, can you make a table to display progress? And what should we work on next ?:
+Requirement Minimum expectation Examples
+Engineering
+enhancement At least one Evaluation harness; CI/CD testing; monitoring;
+benchmark automation
+Security
+enhancement At least one ATT&CK integration; CVE enrichment; IOC
+extraction; threat-intelligence ingestion
+Innovation
+enhancement At least one AI agents; multimodal RAG; chatbot capabilities;
+autonomous workflows
+Original
+dataset At least one
+Threat reports; vendor advisories; SOC playbooks; IR
+guides; threat-actor reports; CVE collections;
+ATT&CK procedures
+Additional
+evaluation
+metric
+At least one Accuracy; hallucination rate; recall; precision; retrieval
+quality; citation quality; analyst usefulness; latency
+
+---
+
+Here's a **progress table** to track your project development against the requirements, along with **next steps** for prioritization:
+
+---
+
+### 📊 **Project Progress Table**
+
+| **Requirement**                     | **Current Status**       | **Notes**                                                                 | **Next Steps**                                                                 |
+|-------------------------------------|--------------------------|---------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| **Engineering Enhancement**         | ✅ **Partially Complete** | CI/CD pipeline partially implemented; monitoring and benchmark automation in progress | Complete CI/CD pipeline, add automated testing for report generation and MITRE integration |
+| **Security Enhancement**            | ✅ **In Progress**        | ATT&CK integration and IOC extraction implemented; CVE enrichment partially done | Finalize CVE enrichment, test threat-intelligence ingestion pipeline           |
+| **Innovation Enhancement**          | ⏳ **In Progress**        | AI agents and multimodal RAG under development; chatbot capabilities in design | Focus on AI agent training, multimodal RAG integration, and chatbot prototyping |
+| **Original Dataset**               | ✅ **Partially Complete** | Threat reports and ATT&CK procedures added; need more SOC playbooks and CVE collections | Expand dataset with SOC playbooks, IR guides, and additional CVE collections   |
+| **Additional Evaluation Metrics**  | ❌ **Not Started**       | Accuracy, hallucination rate, and retrieval quality metrics not implemented | Design and implement evaluation metrics; integrate into CI/CD pipeline         |
+
+---
+
+### ✅ **Next Steps Prioritization**  
+1. **AI Agents & Multimodal RAG**  
+   - Finalize AI agent training pipelines.  
+   - Integrate multimodal RAG (text + vector embeddings) for better context retrieval.  
+
+2. **Security Enhancements**  
+   - Complete CVE enrichment and threat-intelligence ingestion.  
+   - Test IOC extraction against real-world datasets.  
+
+3. **Original Dataset Expansion**  
+   - Add SOC playbooks, IR guides, and threat-actor reports to the dataset.  
+   - Ensure all sources are curated and validated.  
+
+4. **Evaluation Metrics**  
+   - Define metrics (accuracy, hallucination rate, precision, etc.).  
+   - Implement logging and reporting for these metrics in the pipeline.  
+
+5. **CI/CD & Monitoring**  
+   - Automate testing for report generation, MITRE integration, and dataset updates.  
+   - Add monitoring for system performance and error tracking.  
+
+---
+
+### 🎯 **Final Goals**  
+- Ensure **all requirements** are fully implemented.  
+- Validate **dataset completeness** and **evaluation metrics**.  
+- Finalize **security integration** (CVE, IOC, threat intel).  
+- Optimize **AI workflows** for real-world use cases (chatbots, autonomous analysis).  
+
+Let me know if you'd like a Gantt chart or task list to track this roadmap!
+
+
+######################################################################################################################################
+
+So when I start Fortis there are 2 warnings in the main.py. How can we fix them ?:
+================================================== warnings summary ===================================================
+core\main.py:42
+C:\Users\ben20\Documents\GitHub\Fortis-Comp3010\core\main.py:42: DeprecationWarning:
+on_event is deprecated, use lifespan dependencies instead.
+
+Read more about it in the
+[FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+
+@app.on_event("startup")
+
+.venv312\Lib\site-packages\fastapi\applications.py:5037
+C:\Users\ben20\Documents\GitHub\Fortis-Comp3010\.venv312\Lib\site-packages\fastapi\applications.py:5037: DeprecationWarning:
+on_event is deprecated, use lifespan dependencies instead.
+
+Read more about it in the
+[FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+
+return self.router.on_event(event_type) # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+========================================== 248 passed, 2 warnings in 21.40s ===========================================
+
+---
+
+To resolve the **DeprecationWarnings** related to `@app.on_event("startup")` in FastAPI, you need to **replace the deprecated `on_event` decorator** with **FastAPI's new lifespan dependency system**. This approach is more flexible and aligns with FastAPI's modern architecture.
+
+---
+
+### ✅ **Step-by-Step Fix**
+
+#### 1. **Remove the `@app.on_event("startup")` decorator**
+Replace the existing `startup_event` function with a **lifespan function** that handles both **startup** and **shutdown** logic.
+
+#### 2. **Define a Lifespan Function**
+Use a **generator function** that yields once for startup and once for shutdown.
+
+```python
+# core/main.py
+from fastapi import FastAPI
+
+def lifespan_function():
+    # Startup logic (e.g., database connection, initialization)
+    print("Starting up...")
+
+    yield  # This marks the end of startup
+
+    # Shutdown logic (e.g., closing connections, cleanup)
+    print("Shutting down...")
+
+app = FastAPI(lifespan=lifespan_function)
+```
+
+#### 3. **Replace `@app.on_event("startup")` with the Lifespan Function**
+If your code previously had:
+
+```python
+@app.on_event("startup")
+def startup_event():
+    # Initialization code
+```
+
+Replace it with the `lifespan_function` as shown above.
+
+---
+
+### 📌 **Key Notes**
+- The `lifespan_function` must be a **generator** (using `yield`) to signal the end of startup.
+- If your initialization logic is **asynchronous**, use `async def` and `await` where appropriate.
+
+---
+
+### 🧠 **Why This Works**
+- FastAPI is deprecating `@app.on_event("startup")` in favor of **lifespan dependencies**, which provide better control over startup/shutdown logic.
+- The `lifespan` parameter in `FastAPI()` takes a function that returns a **context manager** (a generator in this case), which is called once during startup and once during shutdown.
+
+---
+
+### 📚 **Example: Async Lifespan Function**
+If your initialization involves async operations (e.g., connecting to a database), use:
+
+```python
+async def lifespan_function():
+    # Async startup logic
+    await connect_to_database()
+    yield
+    # Async shutdown logic
+    await close_database_connection()
+
+app = FastAPI(lifespan=lifespan_function)
+```
+
+---
+
+### ✅ **Result**
+After applying this change, the **DeprecationWarnings** will be resolved, and your app will use FastAPI's modern lifespan system for better performance and flexibility.
+
+Let me know if you need help migrating async logic or integrating with third-party services!
 
 

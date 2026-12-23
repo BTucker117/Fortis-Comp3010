@@ -108,7 +108,7 @@ class Settings:
     # candidate findings are merged, deduped, and framework-mapped in a
     # final pass (reduce). Below this, a flat pass is faster and simpler.
     hierarchical_threshold_tokens: int = _env_int("HIERARCHICAL_THRESHOLD_TOKENS", "5000")
-    map_batch_tokens: int = _env_int("MAP_BATCH_TOKENS", "2800")
+    map_batch_tokens: int = _env_int("MAP_BATCH_TOKENS", "1800")
 
     # ---- RAG upgrade ----
     # Tiers: "basic" = dense-only retrieval (original behavior);

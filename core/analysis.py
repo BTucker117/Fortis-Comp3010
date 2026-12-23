@@ -23,7 +23,8 @@ router) don't need to know or care which path ran.
 """
 import json
 import logging
-from typing import List, Dict, Tuple
+from typing import List, Dict, Tuple, Optional
+import time
 
 from . import vectorstore, store, progress
 from .config import settings
@@ -41,6 +42,44 @@ FRAMEWORK_PROBE_QUERIES = [
     "network exposure firewall port service",
     "logging monitoring incident response",
 ]
+
+SUPPORTED_FRAMEWORKS = {
+    "NIST_CSF",
+    "OWASP_TOP10",
+    "CIS_CONTROLS",
+    "MITRE_ATTACK",
+}
+
+
+def _normalise_frameworks(data: Dict) -> Dict:
+    """Normalise framework labels before SecurityReport validation."""
+    aliases = {
+        "MITRE ATTACK": "MITRE_ATTACK",
+        "MITRE-ATT&CK": "MITRE_ATTACK",
+        "MITRE ATT&CK": "MITRE_ATTACK",
+        "CIS BENCHMARKS": "CIS_BENCHMARKS",
+    }
+
+    for finding in data.get("findings", []):
+        framework = finding.get("framework")
+
+        if not framework:
+            continue
+
+        framework = str(framework).strip()
+        framework = aliases.get(framework.upper(), framework.upper())
+
+        if framework not in SUPPORTED_FRAMEWORKS:
+            logger.warning(
+                "Unsupported framework '%s' for finding '%s'; setting to None",
+                framework,
+                finding.get("title", "Unknown"),
+            )
+            finding["framework"] = None
+        else:
+            finding["framework"] = framework
+
+    return data
 
 # ---- Prompts ----------------------------------------------------------
 
@@ -62,7 +101,7 @@ Respond with a single JSON object matching exactly this shape:
       "description": string,
       "evidence": string,
       "source_file": string or null,
-      "framework": "NIST_CSF" | "OWASP_TOP10" | "CIS_CONTROLS" | null,
+      "framework": "NIST_CSF" | "OWASP_TOP10" | "CIS_CONTROLS" | "MITRE_ATTACK" | null,
       "control_id": string or null,
       "remediation": string
     }
@@ -84,31 +123,37 @@ data flow. Must be a simple mermaid flowchart TD or flowchart LR block source (n
 inside the JSON string, no @{...} shape syntax, quoted labels, under ~15 nodes). Otherwise null.
 """
 
-MAP_SYSTEM_PROMPT = """You are Fortis, a senior cybersecurity consultant, reviewing ONE \
-batch of excerpts from a single client document. You do not have the whole document or \
-the client's other documents -- only what is given below. Extract candidate findings from \
-THIS batch only. Do not attempt to write an executive summary or map to frameworks yet; \
-that happens in a later step once all batches are combined.
 
-Respond with a single JSON object matching exactly this shape:
+MAP_SYSTEM_PROMPT = """You are Fortis, a senior cybersecurity consultant reviewing ONE batch of excerpts from a client document.
+
+Extract only distinct, meaningful security findings supported by this batch.
+
+Respond with one valid JSON object matching exactly:
 {
-  "key_points": [string],
+  "key_points": ["string"],
   "findings": [
     {
-      "title": string,
-      "severity": "Critical" | "High" | "Medium" | "Low" | "Informational",
-      "description": string,
-      "evidence": string,
-      "source_file": string
+      "title": "string",
+      "severity": "Critical | High | Medium | Low | Informational",
+      "description": "string",
+      "evidence": "string",
+      "source_file": "string"
     }
   ]
 }
 
 Rules:
-- Base findings strictly on the excerpts in this batch. Do not fabricate.
-- key_points: 1-3 short bullet-style strings capturing what this batch covers, for use in \
-a later per-file summary.
-- If this batch is benign, return an empty findings list -- that is a valid and expected result.
+- Base every finding strictly on the supplied excerpts. Never fabricate.
+- Return no more than 5 distinct findings in this batch.
+- Merge repeated alerts or duplicate evidence into one finding.
+- Prioritise genuine security risks over routine or informational events.
+- Keep titles concise (under 15 words).
+- Keep descriptions concise (1-2 sentences).
+- Keep evidence concise, using a representative excerpt.
+- key_points must contain 1-3 short strings.
+- If no meaningful security findings exist, return an empty findings list.
+- Do not include markdown fences, explanations, or text outside the JSON object.
+- Ensure the JSON is complete, valid, and properly closed before responding.
 """
 
 REDUCE_SYSTEM_PROMPT = """You are Fortis, a senior cybersecurity consultant. You have already \
@@ -132,7 +177,7 @@ Respond with a single JSON object matching exactly this shape:
       "description": string,
       "evidence": string,
       "source_file": string or null,
-      "framework": "NIST_CSF" | "OWASP_TOP10" | "CIS_CONTROLS" | null,
+      "framework": "NIST_CSF" | "OWASP_TOP10" | "CIS_CONTROLS" | "MITRE_ATTACK" | null,
       "control_id": string or null,
       "remediation": string
     }
@@ -283,7 +328,7 @@ async def _generate_flat(engagement_id: str, focus_instructions: str) -> Securit
         user_content += f"\n\n=== Additional client instructions ===\n{focus_instructions}"
 
     data = await _call_json(FLAT_SYSTEM_PROMPT, user_content)
-    return SecurityReport.model_validate(data)
+    return SecurityReport.model_validate(_normalise_frameworks(data))
 
 
 # ---- Map-reduce path (large engagements) ---------------------------------
@@ -308,13 +353,30 @@ async def _map_document(filename: str, batches: List[List[str]]) -> Tuple[List[D
     all_key_points: List[str] = []
 
     for batch_num, batch in enumerate(batches, start=1):
-        content = f"=== {filename} (batch {batch_num}/{len(batches)}) ===\n\n" + "\n\n".join(batch)
+        started = time.perf_counter()
+
+        logger.info(
+            "MAP START: %s batch %d/%d (%d chunks)",
+            filename, batch_num, len(batches), len(batch)
+        )
+
+        content = (
+            f"=== {filename} (batch {batch_num}/{len(batches)}) ===\n\n"
+            + "\n\n".join(batch)
+        )
+
+        logger.info("MAP CALLING MODEL: %s batch %d", filename, batch_num)
+
         data = await _call_json(MAP_SYSTEM_PROMPT, content)
-        for finding in data.get("findings", []):
-            finding.setdefault("source_file", filename)
-            all_findings.append(finding)
-        all_key_points.extend(data.get("key_points", []))
-        progress.advance(detail=f"{filename} batch {batch_num}/{len(batches)}")
+
+        elapsed = time.perf_counter() - started
+
+        logger.info(
+            "MAP MODEL RETURNED: %s batch %d/%d in %.2f seconds",
+            filename, batch_num, len(batches), elapsed
+        )
+
+    # Keep the existing processing of data below this point.
 
     return all_findings, all_key_points
 
@@ -350,7 +412,7 @@ async def _generate_map_reduce(engagement_id: str, focus_instructions: str) -> S
 
     user_content = "\n\n".join(reduce_parts)
     data = await _call_json(REDUCE_SYSTEM_PROMPT, user_content)
-    return SecurityReport.model_validate(data)
+    return SecurityReport.model_validate(_normalise_frameworks(data))
 
 
 # ---- Entry point ----------------------------------------------------------

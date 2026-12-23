@@ -1070,7 +1070,7 @@ document.getElementById('btn-generate-report').onclick = async () => {
 
   try {
     // Generate the report
-    const response = await api('/report/generate', {
+    const result = await api('/report/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1078,12 +1078,6 @@ document.getElementById('btn-generate-report').onclick = async () => {
         format: 'pdf'
       }),
     });
-
-    if (!response.ok) {
-      throw new Error(await response.text());
-    }
-
-    const result = await response.json();
 
     // Download the generated PDF
     const downloadLink = document.createElement('a');

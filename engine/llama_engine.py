@@ -319,7 +319,6 @@ async def chat(
     max_tokens: int | None = None,
 ) -> str:
     ensure_loaded()
-    llm = _STATE["model"]
     loop = asyncio.get_running_loop()
     # Resolve the default outside the executor closure: assigning to
     # max_tokens inside run() would make it a closure-local name and the
@@ -327,12 +326,39 @@ async def chat(
     limit = max_tokens if max_tokens is not None else (3072 if json_mode else 2048)
 
     def run() -> str:
-        out = _complete(llm, messages, temperature, limit)
-        content = out["choices"][0]["message"].get("content", "") or ""
-        content = _clean(content)
-        if json_mode:
-            content = _extract_json_text(content)
-        return content
+        with _LOCK:
+            llm = _STATE["model"]
+
+            started = time.perf_counter()
+            out = _complete(llm, messages, temperature, limit)
+            elapsed = time.perf_counter() - started
+
+            usage = out.get("usage", {})
+            prompt_tokens = usage.get("prompt_tokens", 0)
+            completion_tokens = usage.get("completion_tokens", 0)
+            total_tokens = usage.get("total_tokens", 0)
+
+            finish_reason = out["choices"][0].get("finish_reason")
+
+            logger.info(
+                "LLM INFERENCE: %.2fs | prompt=%s tokens | "
+                "completion=%s tokens | total=%s tokens | "
+                "finish_reason=%s | max_tokens=%d",
+                elapsed,
+                prompt_tokens,
+                completion_tokens,
+                total_tokens,
+                finish_reason,
+                limit,
+            )
+
+            content = out["choices"][0]["message"].get("content", "") or ""
+            content = _clean(content)
+
+            if json_mode:
+                content = _extract_json_text(content)
+
+            return content
 
     return await loop.run_in_executor(None, run)
 
@@ -341,25 +367,26 @@ async def chat_stream(
     messages: List[Dict[str, str]], temperature: float = 0.2
 ):
     ensure_loaded()
-    llm = _STATE["model"]
     loop = asyncio.get_running_loop()
     queue: asyncio.Queue = asyncio.Queue()
 
     def run():
         try:
-            stream = _complete(llm, messages, temperature, 2048, stream=True)
-            in_reasoning = False
-            for part in stream:
-                delta = part["choices"][0].get("delta", {})
-                piece = delta.get("content") or ""
-                reasoning = delta.get("reasoning_content") or ""
-                if piece and "</think>" in piece:
-                    piece = piece.split("</think>")[-1]
-                if piece:
-                    loop.call_soon_threadsafe(queue.put_nowait, ("t", piece))
-                elif reasoning and not in_reasoning:
-                    in_reasoning = True  # suppress reasoning from the UI stream
-            loop.call_soon_threadsafe(queue.put_nowait, ("done", ""))
+            with _LOCK:
+                llm = _STATE["model"]
+                stream = _complete(llm, messages, temperature, 2048, stream=True)
+                in_reasoning = False
+                for part in stream:
+                    delta = part["choices"][0].get("delta", {})
+                    piece = delta.get("content") or ""
+                    reasoning = delta.get("reasoning_content") or ""
+                    if piece and "</think>" in piece:
+                        piece = piece.split("</think>")[-1]
+                    if piece:
+                        loop.call_soon_threadsafe(queue.put_nowait, ("t", piece))
+                    elif reasoning and not in_reasoning:
+                        in_reasoning = True
+                loop.call_soon_threadsafe(queue.put_nowait, ("done", ""))
         except Exception as e:
             loop.call_soon_threadsafe(queue.put_nowait, ("error", str(e)))
 

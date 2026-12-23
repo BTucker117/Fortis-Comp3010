@@ -3,8 +3,7 @@ from pydantic import BaseModel, Field
 
 # core/reports/models.py
 SeverityLevel = Literal["Critical", "High", "Medium", "Low", "Informational"]
-FrameworkName = Literal["NIST_CSF", "OWASP_TOP10", "CIS_CONTROLS"]
-
+FrameworkName = Literal["NIST_CSF", "OWASP_TOP10", "CIS_CONTROLS", "MITRE_ATTACK"]
 SEVERITY_ORDER = ["Critical", "High", "Medium", "Low", "Informational"]
 
 class Finding(BaseModel):

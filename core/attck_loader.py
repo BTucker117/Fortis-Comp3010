@@ -1,11 +1,29 @@
+
 import json
 from pathlib import Path
 
 
+# Only load the canonical datasets.
+# Do not recursively load historical version files.
+ATTACK_DATASETS = (
+    Path("enterprise-attack") / "enterprise-attack.json",
+    Path("ics-attack") / "ics-attack.json",
+    Path("mobile-attack") / "mobile-attack.json",
+)
+
+# External reference names used by the three ATT&CK domains.
+ATTACK_SOURCE_NAMES = {
+    "mitre-attack",
+    "mitre-ics-attack",
+    "mitre-mobile-attack",
+}
+
+
 def load_attck_data():
-    """Load MITRE ATT&CK STIX objects and convert them into RAG chunks."""
+    """Load canonical MITRE ATT&CK STIX datasets and convert objects into RAG chunks."""
 
     attck_data = {}
+    duplicate_count = 0
 
     data_dir = Path(__file__).resolve().parent.parent / "data"
 
@@ -13,7 +31,7 @@ def load_attck_data():
         print(f"[MITRE] Data directory not found: {data_dir}")
         return []
 
-    def add_object(obj):
+    def add_object(obj, source_file):
         if not isinstance(obj, dict):
             return
 
@@ -33,14 +51,21 @@ def load_attck_data():
         source_url = ""
 
         for ref in obj.get("external_references", []):
-            if ref.get("source_name", "").lower() == "mitre-attack":
+            if not isinstance(ref, dict):
+                continue
+
+            source_name = ref.get("source_name", "").lower()
+
+            if source_name in ATTACK_SOURCE_NAMES:
                 attack_id = ref.get("external_id", "")
                 source_url = ref.get("url", "")
-                break
+                if attack_id:
+                    break
 
         tactics = [
             phase.get("phase_name", "")
             for phase in obj.get("kill_chain_phases", [])
+            if isinstance(phase, dict)
         ]
 
         platforms = obj.get("x_mitre_platforms", [])
@@ -54,20 +79,30 @@ def load_attck_data():
             f"Platforms: {', '.join(platforms)}" if platforms else "",
         ]
 
-        if obj.get("x_mitre_detection"):
-            text_parts.append(f"Detection: {obj['x_mitre_detection']}")
+        detection = obj.get("x_mitre_detection")
+        if detection:
+            text_parts.append(f"Detection: {detection}")
 
-        if obj.get("x_mitre_data_sources"):
+        data_sources = obj.get("x_mitre_data_sources", [])
+        if data_sources:
             text_parts.append(
-                f"Data Sources: {', '.join(obj['x_mitre_data_sources'])}"
+                f"Data Sources: {', '.join(data_sources)}"
             )
 
-        if obj.get("aliases"):
-            text_parts.append(f"Aliases: {', '.join(obj['aliases'])}")
+        aliases = obj.get("aliases", [])
+        if aliases:
+            text_parts.append(f"Aliases: {', '.join(aliases)}")
 
         text = "\n".join(part for part in text_parts if part)
 
         if not text:
+            return
+
+        # Duplicate STIX objects are identical across the canonical datasets.
+        # Keep the first occurrence and count subsequent occurrences.
+        if obj_id in attck_data:
+            nonlocal duplicate_count
+            duplicate_count += 1
             return
 
         attck_data[obj_id] = {
@@ -80,22 +115,35 @@ def load_attck_data():
             "category": tactics[0] if tactics else obj_type,
         }
 
-    for file_path in data_dir.rglob("*.json"):
+    for filename in ATTACK_DATASETS:
+        file_path = data_dir / filename
+
+        if not file_path.is_file():
+            print(f"[MITRE] Dataset not found: {file_path}")
+            continue
+
         try:
             with file_path.open("r", encoding="utf-8-sig") as f:
                 data = json.load(f)
 
+            if not isinstance(data, dict):
+                print(f"[MITRE] Invalid dataset structure: {filename}")
+                continue
+
             if data.get("type") == "bundle":
                 for obj in data.get("objects", []):
-                    add_object(obj)
+                    add_object(obj, filename)
             else:
-                add_object(data)
+                add_object(data, filename)
 
-        except (json.JSONDecodeError, OSError) as e:
+            print(f"[MITRE] Processed {filename}")
+
+        except (json.JSONDecodeError, OSError, UnicodeDecodeError) as e:
             print(f"[MITRE] Could not load {file_path}: {e}")
 
     chunks = list(attck_data.values())
 
-    print(f"[MITRE] Loaded {len(chunks)} ATT&CK objects")
+    print(f"[MITRE] Loaded {len(chunks)} unique ATT&CK objects " f"from {len(ATTACK_DATASETS)} canonical datasets.")
+    print(f"[MITRE] Skipped {duplicate_count} identical duplicate objects.")
 
     return chunks

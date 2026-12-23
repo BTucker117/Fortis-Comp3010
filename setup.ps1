@@ -33,14 +33,14 @@ Write-Host "  [ok] $(& $py --version)"
 
 # 2. venv
 Set-Location $PSScriptRoot
-if (-not (Test-Path ".venv\Scripts\python.exe")) {
+if (-not (Test-Path ".venv312\Scripts\python.exe")) {
     Write-Host "  [..] Creating virtual environment (one-time)..."
-    & $py -m venv .venv
+    & $py -m venv .venv312
     if ($LASTEXITCODE -ne 0) { Write-Host "  [X] venv creation failed" -ForegroundColor Red; Read-Host "  Press Enter to exit"; exit 1 }
 } else {
     Write-Host "  [ok] Virtual environment exists"
 }
-$venvPy = ".\.venv\Scripts\python.exe"
+$venvPy = ".\.venv312\Scripts\python.exe"
 
 # 3. dependencies (skipped when already present)
 $probe = Invoke-Native { & $venvPy -c "import fastapi, chromadb, fitz, docx, pptx, openpyxl, reportlab, huggingface_hub, uvicorn, multipart, rank_bm25, matplotlib, webview, pytest" 2>$null }
@@ -82,7 +82,7 @@ if ($LASTEXITCODE -ne 0) {
 
     if ($hasNvidia) {
         Write-Host "       NVIDIA GPU detected - trying the CUDA wheel first..."
-        & $venvPy -m pip install --disable-pip-version-check --quiet --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124
+        & $venvPy -m pip install --disable-pip-version-check --quiet --only-binary :all: llama-cpp-python==0.3.37 --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu132
         if ((Test-LlamaImport)) { $ok = $true }
         if ($ok) {
             New-Item -ItemType File -Path $marker -Force | Out-Null

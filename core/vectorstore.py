@@ -268,7 +268,4 @@ def initialize_vectorstore():
     """Initialize and seed framework data."""
 
     attck_data = load_attck_data()
-    attck_chunks = load_attck_data()
-
-    seed_framework_chunks(framework="NIST_CSF", chunks=attck_data)
-    seed_framework_chunks(framework="MITRE_ATTACK", chunks=attck_chunks)
+    seed_framework_chunks(framework="MITRE_ATTACK", chunks=attck_data)
