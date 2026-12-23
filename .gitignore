@@ -11,3 +11,21 @@ fortis-out.log
 fortis-err.log
 .opencode/
 .openchamber/
+
+# Python virtual environments
+.venv/
+.venv312/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local environment files
+.env
+.env.*
+
+# Local databases and generated files
+chroma_db/
