@@ -113,9 +113,9 @@ def test_health(client):
     data = resp.json()
     assert "frameworks_loaded" in data
     assert set(data["frameworks_loaded"]) == {
-        "NIST_CSF", "OWASP_TOP10", "CIS_CONTROLS", "MITRE_ATTACK",
-        "CIS_BENCHMARKS", "ISO_27001", "PCI_DSS", "SOC_2", "GDPR",
-        "HIPAA", "NIST_800-53", "CWE_TOP25",
+        "CISA_KEV","NIST_CSF", "OWASP_TOP10", "CIS_CONTROLS", 
+        "MITRE_ATTACK", "CIS_BENCHMARKS", "ISO_27001", "PCI_DSS", 
+        "SOC_2", "GDPR", "HIPAA", "NIST_800-53", "CWE_TOP25",
     }
 
 

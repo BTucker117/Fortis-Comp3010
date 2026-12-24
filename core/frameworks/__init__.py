@@ -3,6 +3,7 @@ import os
 
 from ..vectorstore import seed_framework_chunks
 from ..attck_loader import load_attck_data
+from ..kev_loader import load_kev_data
 
 _DIR = os.path.dirname(__file__)
 
@@ -35,5 +36,12 @@ def seed_all_frameworks() -> None:
         attck_entries,
     )
 
+    # Seed CISA Known Exploited Vulnerabilities.
+    kev_entries = load_kev_data()
+    seed_framework_chunks(
+        "CISA_KEV",
+        kev_entries,
+    )
 
-FRAMEWORK_NAMES = list(_FILES.keys()) + ["MITRE_ATTACK"]
+
+FRAMEWORK_NAMES = list(_FILES.keys()) + ["MITRE_ATTACK","CISA_KEV"]

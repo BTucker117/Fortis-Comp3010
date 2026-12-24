@@ -110,11 +110,10 @@ def seed_framework_chunks(
             meta = {
                 "framework": framework,
                 "control_id": chunk["id"],
-                "source_type": (
-                    "mitre_stix"
-                    if framework == "MITRE_ATTACK"
-                    else "built_in"
-                )
+                "source_type": {
+                    "MITRE_ATTACK": "mitre_stix",
+                    "CISA_KEV": "cisa_kev",
+                }.get(framework, "built_in")
             }
 
             for optional_key in ("title", "version", "source_url", "function", "category"):
@@ -241,7 +240,28 @@ def query_frameworks_hybrid(
         return framework is None or (meta or {}).get("framework") == framework
 
     def _getter():
-        return _frameworks.get()
+        """Retrieve framework records in batches to avoid SQLite variable limits."""
+        batch_size = 500
+        total = _frameworks.count()
+
+        results = {
+            "ids": [],
+            "metadatas": [],
+            "documents": [],
+        }
+
+        for offset in range(0, total, batch_size):
+            batch = _frameworks.get(
+                limit=batch_size,
+                offset=offset,
+                include=["metadatas", "documents"],
+            )
+
+            results["ids"].extend(batch.get("ids", []))
+            results["metadatas"].extend(batch.get("metadatas", []))
+            results["documents"].extend(batch.get("documents", []))
+
+        return results
 
     bm25_hits = bm25_index.search(
         FRAMEWORKS_COLLECTION,

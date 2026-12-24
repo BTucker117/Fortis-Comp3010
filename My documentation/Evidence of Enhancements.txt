@@ -705,3 +705,157 @@ By following these steps, the organization can improve its incident response pla
 
 
 
+[Vectorstore] Seeding 1867 records for CISA_KEV in batches of 256...
+INFO:httpx2:HTTP Request: GET https://huggingface.co/api/models/BAAI/bge-small-en-v1.5 "HTTP/1.1 200 OK"
+INFO:sentence_transformers.base.model:Loading SentenceTransformer model from BAAI/bge-small-en-v1.5.
+Loading weights: 100%|█████████████████████████████████████████████████████████████| 199/199 [00:00<00:00, 4239.71it/s]
+INFO:httpx2:HTTP Request: GET https://huggingface.co/api/models/BAAI/bge-small-en-v1.5/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+INFO:httpx2:HTTP Request: GET https://huggingface.co/api/models/BAAI/bge-small-en-v1.5/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+INFO:httpx2:HTTP Request: HEAD https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/2_Normalize/config.json "HTTP/1.1 404 Not Found"
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:huggingface_hub.utils._http:Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[Vectorstore] Progress: 256/1867 (13.7%)
+[Vectorstore] Progress: 512/1867 (27.4%)
+[Vectorstore] Progress: 768/1867 (41.1%)
+[Vectorstore] Progress: 1024/1867 (54.8%)
+[Vectorstore] Progress: 1280/1867 (68.6%)
+[Vectorstore] Progress: 1536/1867 (82.3%)
+[Vectorstore] Progress: 1792/1867 (96.0%)
+[Vectorstore] Progress: 1867/1867 (100.0%)
+[Vectorstore] Successfully seeded 1867 records for CISA_KEV.
+
+.\.venv312\Scripts\python.exe -c "from core.vectorstore import _frameworks; kev = _frameworks.get(where={'framework': 'CISA_KEV'}, include=['metadatas']); attack = _frameworks.get(where={'framework': 'MITRE_ATTACK'}, include=['metadatas']); print('CISA KEV records:', len(kev['ids'])); print('MITRE ATT&CK records:', len(attack['ids'])); print('First CISA metadata:', kev['metadatas'][0] if kev['metadatas'] else 'No records found')"
+
+CISA KEV records: 1867
+MITRE ATT&CK records: 31240
+First CISA metadata: {'category': 'Known Exploited Vulnerability', 'framework': 'CISA_KEV', 'version': '2026.12.23', 'function': 'vulnerability', 'source_url': 'https://nvd.nist.gov/vuln/detail/CVE-2026-156442', 'title': 'Quantum CatDV Server Improper Neutralization of Special Elements used in an SQL Command Vulnerability', 'source_type': 'cisa_kev', 'control_id': 'CVE-2026-156442'}
+
+
+Update to get 500 records at a time rather than all 33,000
+.\.venv312\Scripts\python.exe -c "from core.vectorstore import query_frameworks_hybrid; results = query_frameworks_hybrid(query='CVE-2026-156442 Quantum CatDV Server SQL injection vulnerability', top_k=5, framework='CISA_KEV'); print('Results:', len(results)); [print('\nID:', r['metadata'].get('control_id'), '\nSource:', r['metadata'].get('source_type'), '\nText:', r['text'][:300]) for r in results]"
+Loading weights: 100%|█████████████████████████████████████████████████████████████| 199/199 [00:00<00:00, 4813.98it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Results: 5
+
+ID: CVE-2026-156442
+Source: cisa_kev
+Text: CISA KEV Vulnerability: CVE-2026-156442
+Name: Quantum CatDV Server Improper Neutralization of Special Elements used in an SQL Command Vulnerability
+Vendor: Quantum
+Product: CatDV
+Description: Quantum CatDV Server contains an improper neutralization of special elements used in an SQL command vulnerab
+
+ID: CVE-2026-156441
+Source: cisa_kev
+Text: CISA KEV Vulnerability: CVE-2026-156441
+Name: Quantum CatDV Server Missing Authentication for Critical Function Vulnerability
+Vendor: Quantum
+Product: CatDV
+Description: Quantum CatDV Server contains a missing authentication for critical function vulnerability that allows a remote unauthenticated at
+
+ID: CVE-2026-9082
+Source: cisa_kev
+Text: CISA KEV Vulnerability: CVE-2026-9082
+Name: Drupal Core SQL Injection Vulnerability
+Vendor: Drupal
+Product: Core
+Description: Drupal Core contains a SQL injection vulnerability that could allow for privilege escalation and remote code execution via specially crafted requests sent with the database a
+
+ID: CVE-2016-2386
+Source: cisa_kev
+Text: CISA KEV Vulnerability: CVE-2016-2386
+Name: SAP NetWeaver SQL Injection Vulnerability
+Vendor: SAP
+Product: NetWeaver
+Description: SQL injection vulnerability in the UDDI server in SAP NetWeaver J2EE Engine 7.40 allows remote attackers to execute arbitrary SQL commands via unspecified vectors.
+Date A
+
+ID: CVE-2020-0618
+Source: cisa_kev
+Text: CISA KEV Vulnerability: CVE-2020-0618
+Name: Microsoft SQL Server Reporting Services Remote Code Execution Vulnerability
+Vendor: Microsoft
+Product: SQL Server
+Description: Microsoft SQL Server Reporting Services contains a deserialization vulnerability when handling page requests incorrectly. An auth
+
+
+What does the CISA KEV catalogue say about CVE-[ID]? Include the affected product, vulnerability description, date added and required remediation action.
+Based on the provided information and my cybersecurity knowledge, I can explain what the CISA KEV catalogue says about CVE-2019-0880.
+
+CISA KEV Catalogue:
+
+The CISA KEV catalogue is a database of known vulnerabilities and exploits. It provides information on vulnerabilities, including the affected product, vulnerability description, date added, and required remediation action.
+
+CVE-2019-0880:
+
+CVE-2019-0880 is a vulnerability in Microsoft Windows that allows an attacker to elevate privileges on an affected system from low-integrity to medium-integrity. The vulnerability exists in how splwow64.exe handles certain calls.
+
+Affected Product:
+
+The affected product is Microsoft Windows.
+
+Vulnerability Description:
+
+The vulnerability description is a local elevation of privilege vulnerability that exists in how splwow64.exe handles certain calls.
+
+Date Added:
+
+The date added is 2022-05-23.
+
+Required Remediation Action:
+
+The required remediation action is to apply updates per vendor instructions.
+
+Severity:
+
+The severity of this vulnerability is High. An attacker who successfully exploits the vulnerability could elevate privileges on an affected system from low-integrity to medium-integrity.
+
+Remediation:
+
+To remediate this vulnerability, the affected system should be updated with the latest Windows security updates. This can be done by applying the latest Windows security updates monthly using WSUS (Windows Server Update Services) or a similar patch management solution.
+
+MITRE ATT&CK:
+
+The MITRE ATT&CK framework provides guidance on how to respond to this vulnerability. The framework recommends implementing regular operating system updates, application patching, firmware updates, and emergency patch deployment to prevent exploitation of the vulnerability.
+
+CISA KEV Catalogue:
+
+The CISA KEV catalogue provides information on vulnerabilities, including the affected product, vulnerability description, date added, and required remediation action. The catalogue is a valuable resource for identifying and remediating vulnerabilities.
+
+Severity:
+
+The severity of this vulnerability is High. An attacker who successfully exploits the vulnerability could elevate privileges on an affected system from low-integrity to medium-integrity.
+
+Remediation:
+
+To remediate this vulnerability, the affected system should be updated with the latest Windows security updates. This can be done by applying the latest Windows security updates monthly using WSUS (Windows Server Update Services) or a similar patch management solution.
+
+MITRE ATT&CK:
+
+The MITRE ATT&CK framework provides guidance on how to respond to this vulnerability. The framework recommends implementing regular operating system updates, application patching, firmware updates, and emergency patch deployment to prevent exploitation of the vulnerability.
+
+Tools for Implementation:
+
+The following tools can be used to implement the recommended remediation actions:
+
+WSUS: Manage and deploy Microsoft updates across the organization.
+ManageEngine Patch Manager Plus: Automate patch deployment for OS and third-party apps.
+Ansible: Automate updates across multiple platforms, including Linux and Windows.
+Vulnerability Scanning Tools:
+
+The following vulnerability scanning tools can be used to identify missing patches:
+
+OpenVAS: Open-source vulnerability scanning to identify missing patches.
+By following the recommended remediation actions and using the provided tools, the affected system can be updated with the latest Windows security updates and the vulnerability can be remediated.
+
+Look up CVE-2019-0880 in the CISA KEV catalogue. Return only the affected vendor, product, vulnerability description, date added, remediation due date and required action. Use the catalogue record and clearly state if any field is unavailable.
+Based on the CISA KEV catalogue, the information for CVE-2019-0880 is as follows:
+
+Affected Vendor: Microsoft
+Affected Product: Windows
+Vulnerability Description: A local elevation of privilege vulnerability exists in how splwow64.exe handles certain calls.
+Date Added: 2022-05-23
+Remediation Due Date: 2022-06-13
+Required Action: Apply updates per vendor instructions.
+
+Note: The fields "Known Ransomware Campaign Use" and "Notes" are unavailable for this CVE.
