@@ -1,0 +1,707 @@
+Microsoft Windows [Version 10.0.26100.9711]
+(c) Microsoft Corporation. All rights reserved.
+
+C:\Users\ben20\Documents\GitHub\Fortis-Comp3010>git log --oneline --decorate -20
+103db7b (HEAD -> main, origin/main, origin/HEAD) Reports
+2af80e6 Venv ignored
+d37385b Start-up warnings cleared & Reports working
+1ec6ad1 Generate report partially working
+cfca1a2 MITRE_ATT&CK data load tests
+bd2e5ef MITRE_ATT&CK data loaded
+a6823e2 MITRE ATT&CK datasets added
+e69230d Deployment Success
+20dfe52 (upstream/main, upstream/HEAD) Fix UnboundLocalError crash in every llama-backend chat call
+d5c982a Sync training materials with chat persistence and chat report export
+bdbe762 Document chat history persistence and report generation from chat
+f742b75 Persist engagement chat history across restarts
+c1b0c2d Fix chat-driven report export never writing to the reports folder
+1b59072 Tolerate missing llama-cpp-python in setup.ps1 uninstall steps
+173284d Surface report progress and hardware status in the chat UI
+c5aa9df Report progress tracking and stub-mode placeholder report gate
+ba0d45f Hardware-aware inference: partial GPU offload, OOM ladder, CPU tuning
+2e09d38 Harden API against unpaired surrogates in hostile input
+d326821 Uninstall broken llama_cpp install before wheel fallbacks
+9fd6813 Fix llama.cpp engine install fallbacks on fresh clones
+
+C:\Users\ben20\Documents\GitHub\Fortis-Comp3010>.\.venv312\Scripts\python.exe --version
+Python 3.12.10
+
+C:\Users\ben20\Documents\GitHub\Fortis-Comp3010>.\.venv312\Scripts\python.exe -m pip freeze
+aiohappyeyeballs==2.7.1
+aiohttp==3.14.5
+aiohttp-retry==2.9.1
+aiosignal==1.4.0
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+attrs==26.1.0
+bcrypt==5.1.0
+bottle==0.13.5
+build==1.6.1
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+chromadb==1.5.9
+click==8.5.1
+cloudpickle==3.1.3
+clr_loader==0.3.1
+colorama==0.4.6
+contourpy==1.4.0
+cycler==0.12.1
+diskcache==5.6.4
+durationpy==0.12
+et_xmlfile==2.0.0
+fastapi==0.168.4
+filelock==4.6.1
+flatbuffers==26.12.11
+fonttools==4.69.1
+frozenlist==1.8.0
+fsspec==2026.9.0
+googleapis-common-protos==1.76.0
+grpcio==1.86.1
+h11==0.16.0
+hf-xet==1.8.2
+httpcore==1.0.9
+httpcore2==2.18.1
+httptools==0.9.0
+httpx==0.29.0
+httpx2==2.18.1
+huggingface_hub==2.8.0
+idna==3.22
+importlib_resources==7.1.0
+iniconfig==2.3.1
+Jinja2==3.1.6
+joblib==1.6.0
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+kernels==0.19.3
+kiwisolver==1.5.1
+kubernetes==37.0.3
+llama_cpp_python==0.3.37
+lxml==6.2.1
+markdown-it-py==4.4.0
+MarkupSafe==3.0.3
+matplotlib==3.11.2
+mdurl==0.1.2
+mmh3==5.3.2
+mpmath==1.3.0
+multidict==7.3.0
+narwhals==2.31.0
+networkx==3.7
+numpy==2.5.5
+oauthlib==4.0.1
+onnxruntime==1.32.0
+openpyxl==3.1.5
+opentelemetry-api==1.46.2
+opentelemetry-exporter-otlp-common==0.67b2
+opentelemetry-exporter-otlp-proto-common==1.46.2
+opentelemetry-exporter-otlp-proto-grpc==1.46.2
+opentelemetry-proto==1.46.2
+opentelemetry-sdk==1.46.2
+opentelemetry-semantic-conventions==0.67b2
+orjson==3.13.0
+overrides==7.7.0
+packaging==26.4
+pillow==13.0.0
+pluggy==1.7.0
+propcache==0.5.4
+protobuf==7.37.1
+proxy_tools==0.1.0
+psutil==7.2.2
+pybase64==1.5.4
+pycparser==3.12
+pydantic==2.14.4
+pydantic-settings==2.16.4
+pydantic_core==2.50.5
+Pygments==2.21.1
+pymupdf==2.3
+pymupdf4llm==2.3
+pymupdf_layout==2.3
+pyparsing==3.3.4
+PyPika==0.51.1
+pyproject_hooks==1.3.3
+pytest==9.2.0
+python-dateutil==4.0.0
+python-docx==1.2.0
+python-dotenv==1.2.4
+python-multipart==0.0.37
+python-pptx==1.0.2
+pythonnet==3.2.1
+pywebview==6.2.1
+PyYAML==6.0.5
+rank-bm25==0.2.2
+referencing==0.37.0
+regex==2026.12.19
+reportlab==5.2.0
+requests==2.34.2
+requests-oauthlib==2.0.0
+rich==15.0.0
+rpds-py==2026.9.1
+safetensors==0.8.0
+scikit-learn==1.10.0
+scipy==1.18.1
+sentence-transformers==6.3.0
+setuptools==78.1.0
+shellingham==1.5.4
+starlette==1.11.2
+sympy==1.14.0
+tabulate==0.10.0
+tenacity==9.2.1
+threadpoolctl==3.8.0
+tokenizers==0.23.3
+tomlkit==0.15.3
+torch==2.14.1+cu132
+tqdm==4.70.2
+transformers==5.27.1
+truststore==0.10.5
+typer==0.29.5
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+tzdata==2026.6
+urllib3==2.8.1
+uvicorn==0.58.0
+watchfiles==1.3.0
+websocket-client==1.9.2
+websockets==17.4
+wheel==0.48.0
+xlsxwriter==3.3.7
+yarl==1.25.1
+
+C:\Users\ben20\Documents\GitHub\Fortis-Comp3010>nvidia-smi
+Wed Dec 23 16:17:11 2026
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 617.14                 KMD Version: 617.14        CUDA UMD Version: 13.4     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 5090      WDDM  |   00000000:01:00.0  On |                  N/A |
+|  0%   44C    P8             46W /  575W |    1571MiB /  32607MiB |      2%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            7200    C+G   ...Chrome\Application\chrome.exe      N/A      |
+|    0   N/A  N/A            8428    C+G   ...t\Edge\Application\msedge.exe      N/A      |
+|    0   N/A  N/A            9424    C+G   ...__kzh8wxbdkxb8p\DCv2\DCv2.exe      N/A      |
+|    0   N/A  N/A           10096    C+G   ...2txyewy\CrossDeviceResume.exe      N/A      |
+|    0   N/A  N/A           12736    C+G   ....0.4402.78\msedgewebview2.exe      N/A      |
+|    0   N/A  N/A           13408    C+G   ...ms\Microsoft VS Code\Code.exe      N/A      |
+|    0   N/A  N/A           15772    C+G   ...\NearbyShare\nearby_share.exe      N/A      |
+|    0   N/A  N/A           15940    C+G   ...5n1h2txyewy\TextInputHost.exe      N/A      |
+|    0   N/A  N/A           17836    C+G   ...xyewy\ShellExperienceHost.exe      N/A      |
+|    0   N/A  N/A           18324    C+G   ...4__8wekyb3d8bbwe\ms-teams.exe      N/A      |
+|    0   N/A  N/A           20508    C+G   ....0.4402.78\msedgewebview2.exe      N/A      |
+|    0   N/A  N/A           20780    C+G   ...yb3d8bbwe\Notepad\Notepad.exe      N/A      |
+|    0   N/A  N/A           24224    C+G   ...indows\System32\ShellHost.exe      N/A      |
+|    0   N/A  N/A           24912    C+G   ...Anti-Malware\Malwarebytes.exe      N/A      |
+|    0   N/A  N/A           26028    C+G   ...y\StartMenuExperienceHost.exe      N/A      |
+|    0   N/A  N/A           26732    C+G   ....0.4402.78\msedgewebview2.exe      N/A      |
+|    0   N/A  N/A           27908    C+G   ...cw5n1h2txyewy\WidgetBoard.exe      N/A      |
+|    0   N/A  N/A           28356    C+G   ...ntrolPanel\SystemSettings.exe      N/A      |
+|    0   N/A  N/A           31552    C+G   ...App_cw5n1h2txyewy\LockApp.exe      N/A      |
+|    0   N/A  N/A           31984    C+G   ...8bbwe\PhoneExperienceHost.exe      N/A      |
+|    0   N/A  N/A           32080    C+G   ...Chrome\Application\chrome.exe      N/A      |
+|    0   N/A  N/A           33384    C+G   ...grams\LM Studio\LM Studio.exe      N/A      |
+|    0   N/A  N/A           35992    C+G   ...em32\ApplicationFrameHost.exe      N/A      |
+|    0   N/A  N/A           36608    C+G   ...SnippingTool\SnippingTool.exe      N/A      |
+|    0   N/A  N/A           37408    C+G   ...yb3d8bbwe\WindowsTerminal.exe      N/A      |
+|    0   N/A  N/A           38440    C+G   ..._cw5n1h2txyewy\SearchHost.exe      N/A      |
+|    0   N/A  N/A           39356    C+G   ...b3d8bbwe\Microsoft.Photos.exe      N/A      |
+|    0   N/A  N/A           40368    C+G   C:\Windows\explorer.exe               N/A      |
+|    0   N/A  N/A           40576    C+G   ...t\Edge\Application\msedge.exe      N/A      |
++-----------------------------------------------------------------------------------------+
+
+
+C:\Users\ben20\Documents\GitHub\Fortis-Comp3010> @'
+>> from core.vectorstore import _frameworks
+>>
+>> result = _frameworks.get(
+>>     where={"framework": "MITRE_ATTACK"},
+>>     include=["metadatas", "documents"],
+>>     limit=5
+>> )
+>>
+>> print("Retrieved records:", len(result["ids"]))
+>>
+>> for i, metadata in enumerate(result["metadatas"]):
+>>     print(f"\nRecord {i + 1}")
+>>     print("ID:", result["ids"][i])
+>>     print("Control ID:", metadata.get("control_id"))
+>>     print("Title:", metadata.get("title"))
+>>     print("Source type:", metadata.get("source_type"))
+>>     print("Document:", result["documents"][i][:200])
+>> '@ | .\.venv312\Scripts\python.exe -
+Retrieved records: 5
+
+Record 1
+ID: MITRE_ATTACK::x-mitre-collection--1f5f1533-f617-4ca8-9ab4-6a02367fa019
+Control ID: x-mitre-collection--1f5f1533-f617-4ca8-9ab4-6a02367fa019
+Title: Enterprise ATT&CK
+Source type: mitre_stix
+Document: MITRE ATT&CK Object Type: x-mitre-collection
+Name: Enterprise ATT&CK
+Description: ATT&CK for Enterprise provides a knowledge base of real-world adversary behavior targeting traditional enterprise netw
+
+Record 2
+ID: MITRE_ATTACK::campaign--0257b35b-93ef-4a70-80dd-ad5258e6045b
+Control ID: campaign--0257b35b-93ef-4a70-80dd-ad5258e6045b
+Title: Operation Dream Job
+Source type: mitre_stix
+Document: MITRE ATT&CK Object Type: campaign
+Name: Operation Dream Job
+ATT&CK ID: C0022
+Description: [Operation Dream Job](https://attack.mitre.org/campaigns/C0022) was a cyber espionage operation likely conduc
+
+Record 3
+ID: MITRE_ATTACK::campaign--0c259854-4044-4f6c-ac49-118d484b3e3b
+Control ID: campaign--0c259854-4044-4f6c-ac49-118d484b3e3b
+Title: KV Botnet Activity
+Source type: mitre_stix
+Document: MITRE ATT&CK Object Type: campaign
+Name: KV Botnet Activity
+ATT&CK ID: C0035
+Description: [KV Botnet Activity](https://attack.mitre.org/campaigns/C0035) consisted of exploitation of primarily “end-of-
+
+Record 4
+ID: MITRE_ATTACK::campaign--1169ff24-b35f-4d8d-8cf3-643a2834227f
+Control ID: campaign--1169ff24-b35f-4d8d-8cf3-643a2834227f
+Title: FrostyGoop Incident
+Source type: mitre_stix
+Document: MITRE ATT&CK Object Type: campaign
+Name: FrostyGoop Incident
+ATT&CK ID: C0041
+Description: [FrostyGoop Incident](https://attack.mitre.org/campaigns/C0041) took place in January 2024 against a municipa
+
+Record 5
+ID: MITRE_ATTACK::campaign--1a0576df-df21-4775-843e-844d8a58a94b
+Control ID: campaign--1a0576df-df21-4775-843e-844d8a58a94b
+Title: SharePoint ToolShell Exploitation
+Source type: mitre_stix
+Document: MITRE ATT&CK Object Type: campaign
+Name: SharePoint ToolShell Exploitation
+ATT&CK ID: C0058
+Description: The [SharePoint ToolShell Exploitation](https://attack.mitre.org/campaigns/C0058) campaign was
+
+C:\Users\ben20\Documents\GitHub\Fortis-Comp3010>.\.venv312\Scripts\python.exe -c "from core.attck_loader import load_attck_data; chunks = load_attck_data(); print('Final chunk count:', len(chunks))"
+[MITRE] Processed enterprise-attack\enterprise-attack.json
+[MITRE] Processed ics-attack\ics-attack.json
+[MITRE] Processed mobile-attack\mobile-attack.json
+[MITRE] Loaded 31240 unique ATT&CK objects from 3 canonical datasets.
+[MITRE] Skipped 156 identical duplicate objects.
+Final chunk count: 31240
+
+
+C:\Users\ben20\Documents\GitHub\Fortis-Comp3010>.\.venv312\Scripts\python.exe -m pytest desktop\tests\test_attck_loader.py -v
+================================================= test session starts =================================================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\ben20\Documents\GitHub\Fortis-Comp3010\.venv312\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\ben20\Documents\GitHub\Fortis-Comp3010
+plugins: anyio-4.16.0, huggingface_hub-2.8.0
+collected 5 items
+
+desktop/tests/test_attck_loader.py::test_attck_data_loads PASSED                                                 [ 20%]
+desktop/tests/test_attck_loader.py::test_chunks_have_required_fields PASSED                                      [ 40%]
+desktop/tests/test_attck_loader.py::test_chunk_ids_are_unique PASSED                                             [ 60%]
+desktop/tests/test_attck_loader.py::test_important_attack_objects_exist PASSED                                   [ 80%]
+desktop/tests/test_attck_loader.py::test_attack_patterns_contain_attack_ids PASSED                               [100%]
+
+================================================== 5 passed in 0.52s ==================================================
+
+
+
+Fortis conversations:
+
+Explain how an attacker could use PowerShell to execute malicious commands on a compromised Windows machine. Identify the relevant MITRE ATT&CK technique, its ID, and explain how defenders could detect this behaviour.
+Based on the provided framework controls and my knowledge of cybersecurity, I'll explain how an attacker could use PowerShell to execute malicious commands on a compromised Windows machine.
+
+Relevant MITRE ATT&CK Technique:
+The relevant technique is [MITRE_ATTACK T1087 (ATT&CK v15.1)] "Account Discovery". This technique involves an adversary attempting to get a listing of accounts on a system or within an environment, which can help them determine which accounts exist.
+
+However, the more relevant technique in this scenario is [MITRE_ATTACK T1087.001 (ATT&CK v15.1)] "System Network Configuration Discovery", which is a sub-technique of T1087. This sub-technique involves an adversary using command-line tools, such as PowerShell, to gather information about the system's network configuration.
+
+Using PowerShell to Execute Malicious Commands:
+An attacker could use PowerShell to execute malicious commands on a compromised Windows machine by leveraging the Windows Management Instrumentation (WMI) or Windows PowerShell's built-in functionality. Here's a high-level overview of the process:
+
+The attacker gains initial access to the compromised Windows machine, either through a vulnerability or a phishing attack.
+The attacker uses PowerShell to execute a command that gathers information about the system's network configuration, such as the list of active network connections or the IP address of the default gateway.
+The attacker uses this information to identify potential targets, such as other machines on the network or sensitive data stored on the compromised machine.
+The attacker uses PowerShell to execute malicious commands, such as creating a new user account or modifying system settings, to further compromise the machine.
+Detection:
+Defenders can detect this behavior by monitoring for suspicious PowerShell activity, such as:
+
+Unusual PowerShell commands or scripts being executed
+Unexplained changes to system settings or network configurations
+Unusual network traffic patterns, such as communication with known malicious IP addresses
+Remediation:
+To prevent this type of attack, defenders should:
+
+Implement strict access controls and auditing for PowerShell and other command-line tools
+Monitor for suspicious activity and implement anomaly-based detection systems
+Regularly update and patch Windows and PowerShell to ensure the latest security fixes are applied
+Implement a least-privilege principle for users and processes, ensuring that no user or process has unnecessary privileges or access to sensitive data.
+Severity:
+Severity: High
+
+Justification: This attack vector allows an attacker to gain a foothold on a compromised machine and execute malicious commands, potentially leading to further compromise of the machine or the network. The use of PowerShell and WMI makes it difficult to detect, as the commands may appear legitimate or benign.
+
+How do attackers steal user credentials from Windows systems? Identify relevant MITRE ATT&CK techniques and explain how an organisation can detect and prevent credential theft.
+Relevant MITRE ATT&CK Techniques:
+The relevant MITRE ATT&CK techniques for stealing user credentials from Windows systems are:
+
+[MITRE_ATTACK TA0006 (ATT&CK v15.1)] Credential Access: This technique involves an adversary attempting to steal account names and passwords. Credential access techniques include OS credential dumping, brute force, and adversary-in-the-middle.
+[MITRE_ATTACK T1570 (ATT&CK v15.1)] Tool Transfer: This technique involves an adversary transferring tools or other files between systems in a compromised environment. Files may be copied from one system to another to stage adversary tools or additional files.
+How Attackers Steal User Credentials:
+Attackers can steal user credentials from Windows systems using various techniques, including:
+
+OS Credential Dumping: Attackers can use tools like Mimikatz to dump credentials from the Windows operating system, including passwords, tokens, and other sensitive information.
+Brute Force: Attackers can use brute force attacks to guess passwords or use password cracking tools to crack weak passwords.
+Adversary-in-the-Middle: Attackers can intercept communication between the user and the system, allowing them to steal credentials or inject malware.
+Detection and Prevention:
+To detect and prevent credential theft, an organisation can take the following measures:
+
+Implement Strong Password Policies: Enforce strong password policies, including password length, complexity, and rotation.
+Use Multi-Factor Authentication (MFA): Implement MFA to require users to provide additional verification, such as a code sent to their phone or a biometric scan.
+Monitor for Suspicious Activity: Monitor system logs and network traffic for suspicious activity, such as unusual login attempts or credential dumping.
+Implement a Least-Privilege Principle: Implement a least-privilege principle for users and processes, ensuring that no user or process has unnecessary privileges or access to sensitive data.
+Regularly Update and Patch Systems: Regularly update and patch Windows and other systems to ensure the latest security fixes are applied.
+Implement a Security Information and Event Management (SIEM) System: Implement a SIEM system to monitor and analyze system logs and network traffic for suspicious activity.
+Remediation:
+To remediate credential theft, an organisation should:
+
+Change Passwords: Change passwords for all users and accounts that may have been compromised.
+Revoke Access: Revoke access to sensitive data and systems for users and processes that may have been compromised.
+Implement Additional Security Controls: Implement additional security controls, such as MFA and a least-privilege principle, to prevent future credential theft.
+Severity:
+Severity: High
+
+Justification: Credential theft can lead to significant security risks, including unauthorized access to sensitive data and systems. Implementing strong password policies, MFA, and monitoring for suspicious activity can help prevent credential theft and mitigate the associated risks.
+
+Which MITRE ATT&CK threat groups have been associated with ransomware operations? Give examples, their group IDs, and explain their associated attack techniques.
+Relevant MITRE ATT&CK Threat Groups:
+Several MITRE ATT&CK threat groups have been associated with ransomware operations. Here are a few examples:
+
+[TA0011] Bumblebee: Bumblebee is a threat group associated with ransomware operations. They use various attack techniques, including:
+C2 techniques, such as application layer protocols and ingress tool transfer, to communicate with compromised systems.
+Collection techniques, such as gathering data from local systems and network shares, to gather data of interest.
+[TA0011] FIN7: FIN7 is a threat group associated with ransomware operations. They use various attack techniques, including:
+C2 techniques, such as application layer protocols and ingress tool transfer, to communicate with compromised systems.
+Collection techniques, such as gathering data from local systems and network shares, to gather data of interest.
+[TA0011] TA505: TA505 is a threat group associated with ransomware operations. They use various attack techniques, including:
+C2 techniques, such as application layer protocols and ingress tool transfer, to communicate with compromised systems.
+Collection techniques, such as gathering data from local systems and network shares, to gather data of interest.
+Associated Attack Techniques:
+These threat groups use various attack techniques to achieve their objectives. Some of the associated attack techniques include:
+
+[TA0006] Credential Access: Bumblebee, FIN7, and TA505 use credential access techniques, such as OS credential dumping, brute force, and adversary-in-the-middle, to steal account names and passwords.
+[TA0011] C2: Bumblebee, FIN7, and TA505 use C2 techniques, such as application layer protocols and ingress tool transfer, to communicate with compromised systems.
+[TA0011] Collection: Bumblebee, FIN7, and TA505 use collection techniques, such as gathering data from local systems and network shares, to gather data of interest.
+Severity:
+Severity: High
+
+Justification: Ransomware operations can have significant security risks, including data encryption and data destruction. Implementing strong security controls, such as MFA and monitoring for suspicious activity, can help prevent ransomware attacks and mitigate the associated risks.
+
+Remediation:
+To remediate ransomware attacks, an organisation should:
+
+Implement Strong Security Controls: Implement strong security controls, such as MFA and monitoring for suspicious activity, to prevent ransomware attacks.
+Regularly Update and Patch Systems: Regularly update and patch Windows and other systems to ensure the latest security fixes are applied.
+Implement a Least-Privilege Principle: Implement a least-privilege principle for users and processes, ensuring that no user or process has unnecessary privileges or access to sensitive data.
+Note: The MITRE ATT&CK framework is a constantly evolving resource, and new threat groups and attack techniques are being added regularly. This answer is based on the available information at the time of writing and may not reflect the current state of the MITRE ATT&CK framework.
+
+What security controls should an organisation implement to prevent credential theft? Use MITRE ATT&CK mitigations and provide their mitigation IDs.
+Preventing Credential Theft:
+To prevent credential theft, an organisation should implement the following security controls:
+
+Implement Strong Password Policies: Enforce strong password policies, including password length, complexity, and rotation. This can help prevent brute force attacks and reduce the risk of credential theft. [MITRE_ATTACK TA0006 (ATT&CK v15.1)] Credential Access
+Use Multi-Factor Authentication (MFA): Implement MFA to require users to provide additional verification, such as a code sent to their phone or a biometric scan. This can help prevent adversary-in-the-middle attacks and reduce the risk of credential theft. [MITRE_ATTACK TA0006 (ATT&CK v15.1)] Credential Access
+Implement Account Lockout Policies: Implement account lockout policies to lock out accounts after a specified number of failed login attempts. This can help prevent brute force attacks and reduce the risk of credential theft. [MITRE_ATTACK TA0006 (ATT&CK v15.1)] Credential Access
+Implement a Least-Privilege Principle: Implement a least-privilege principle for users and processes, ensuring that no user or process has unnecessary privileges or access to sensitive data. This can help prevent credential theft and reduce the risk of data destruction. [MITRE_ATTACK TA0003 (ATT&CK v15.1)] Persistence
+Regularly Update and Patch Systems: Regularly update and patch Windows and other systems to ensure the latest security fixes are applied. This can help prevent exploitation of software vulnerabilities and reduce the risk of credential theft. [MITRE_ATTACK T1203 (ATT&CK v15.1)] Exploitation of Software Vulnerabilities
+Implement a Security Information and Event Management (SIEM) System: Implement a SIEM system to monitor and analyze system logs and network traffic for suspicious activity. This can help detect and prevent credential theft and other security threats. [MITRE_ATTACK TA0040 (ATT&CK v15.1)] Impact
+MITRE ATT&CK Mitigations:
+The following MITRE ATT&CK mitigations can help prevent credential theft:
+
+[MITRE_ATTACK TA0006.001 (ATT&CK v15.1)]: Implement strong password policies, including password length, complexity, and rotation.
+[MITRE_ATTACK TA0006.002 (ATT&CK v15.1)]: Implement MFA to require users to provide additional verification.
+[MITRE_ATTACK TA0006.003 (ATT&CK v15.1)]: Implement account lockout policies to lock out accounts after a specified number of failed login attempts.
+Severity:
+Severity: High
+
+Justification: Credential theft can have significant security risks, including data encryption and data destruction. Implementing strong security controls, such as MFA and monitoring for suspicious activity, can help prevent credential theft and mitigate the associated risks.
+
+Remediation:
+To remediate credential theft, an organisation should:
+
+Implement Strong Security Controls: Implement strong security controls, such as MFA and monitoring for suspicious activity, to prevent credential theft.
+Regularly Update and Patch Systems: Regularly update and patch Windows and other systems to ensure the latest security fixes are applied.
+Implement a Least-Privilege Principle: Implement a least-privilege principle for users and processes, ensuring that no user or process has unnecessary privileges or access to sensitive data.
+Can you review the .txt file and tell me about the alerts please
+Review of the .txt file:
+After reviewing the .txt file, I've identified several alerts that indicate potential security threats. Here's a summary of the alerts and their corresponding framework controls:
+
+Portable Executable binary file magic detected: This alert indicates that a Portable Executable (PE) file has been detected, which could be a malicious file. [MITRE_ATTACK TA0006 (ATT&CK v15.1)] Credential Access
+Download of executable content: This alert indicates that a download of executable content has been detected, which could be a malicious file. [MITRE_ATTACK TA0006 (ATT&CK v15.1)] Credential Access
+Remote non-JavaScript file found in script tag src attribute: This alert indicates that a remote non-JavaScript file has been found in a script tag src attribute, which could be a malicious file. [OWASP_TOP10 A07:2025 (OWASP Top 10:2025)] Weaknesses in verifying user identity
+Win.Trojan.Pushdo variant outbound connection: This alert indicates that a Win.Trojan.Pushdo variant has been detected, which is a type of malware. [HIPAA 164.308(a)(6) (HIPAA Security Rule 45 CFR 164.308)] Implement policies and procedures to address security incidents
+Win.Trojan.Kazy variant outbound connection: This alert indicates that a Win.Trojan.Kazy variant has been detected, which is a type of malware. [HIPAA 164.308(a)(6) (HIPAA Security Rule 45 CFR 164.308)] Implement policies and procedures to address security incidents
+Non-alphanumeric javascript detected: This alert indicates that non-alphanumeric javascript has been detected, which could be a malicious file. [OWASP_TOP10 A07:2025 (OWASP Top 10:2025)] Weaknesses in verifying user identity
+No content-length or transfer-encoding in HTTP response: This alert indicates that there is no content-length or transfer-encoding in the HTTP response, which could be a malicious file. [SOC_2 CC5 (SOC 2 Trust Services Criteria (2022))] The entity selects and develops control activities that contribute to the mitigation of risks to the achievement of objectives
+Recommendations:
+Based on the alerts and framework controls, I recommend the following:
+
+Implement strong password policies: Enforce strong password policies, including password length, complexity, and rotation, to prevent credential theft. [MITRE_ATTACK TA0006 (ATT&CK v15.1)] Credential Access
+Use multi-factor authentication (MFA): Implement MFA to require users to provide additional verification, such as a code sent to their phone or a biometric scan, to prevent credential theft. [MITRE_ATTACK TA0006 (ATT&CK v15.1)] Credential Access
+Regularly update and patch systems: Regularly update and patch Windows and other systems to ensure the latest security fixes are applied, to prevent exploitation of software vulnerabilities. [HIPAA 164.308(a)(6) (HIPAA Security Rule 45 CFR 164.308)] Implement policies and procedures to address security incidents
+Implement a least-privilege principle: Implement a least-privilege principle for users and processes, ensuring that no user or process has unnecessary privileges or access to sensitive data, to prevent malicious activity. [HIPAA 164.308(a)(6) (HIPAA Security Rule 45 CFR 164.308)] Implement policies and procedures to address security incidents
+Monitor for suspicious activity: Monitor system logs and network traffic for suspicious activity, to detect and prevent malicious activity. [SOC_2 CC5 (SOC 2 Trust Services Criteria (2022))] The entity selects and develops control activities that contribute to the mitigation of risks to the achievement of objectives
+Severity:
+Severity: High
+
+Justification: The alerts indicate potential security threats, including credential theft, malware, and malicious files. Implementing strong password policies, using MFA, regularly updating and patching systems, implementing a least-privilege principle, and monitoring for suspicious activity can help prevent these threats and mitigate the associated risks.
+
+An attacker obtains valid user credentials through a phishing email and uses remote access to move through a corporate network.
+Relevant MITRE ATT&CK Techniques:
+Based on the provided framework controls and the scenario described, the relevant MITRE ATT&CK techniques are:
+
+[MITRE_ATTACK TA0008 (ATT&CK v15.1)] Lateral Movement: This technique involves the adversary moving through the network to gain access to the target system.
+[MITRE_ATTACK T1635 (ATT&CK v15.1)] Steal Application Access Token: This technique involves the adversary stealing user application access tokens to gain access to remote systems and resources.
+Analysis:
+The attacker has obtained valid user credentials through a phishing email and is using remote access to move through the corporate network. This is a classic example of lateral movement, where the attacker is trying to move through the network to gain access to the target system.
+
+The attacker is using the stolen user credentials to access remote systems and resources, which is a technique known as Steal Application Access Token. This technique involves the adversary stealing user application access tokens to gain access to remote systems and resources.
+
+Recommendations:
+To prevent this type of attack, the organization should:
+
+Implement strong password policies: Enforce strong password policies, including password length, complexity, and rotation, to prevent credential theft.
+Use multi-factor authentication (MFA): Implement MFA to require users to provide additional verification, such as a code sent to their phone or a biometric scan, to prevent credential theft.
+Regularly update and patch systems: Regularly update and patch Windows and other systems to ensure the latest security fixes are applied, to prevent exploitation of software vulnerabilities.
+Implement a least-privilege principle: Implement a least-privilege principle for users and processes, ensuring that no user or process has unnecessary privileges or access to sensitive data, to prevent malicious activity.
+Monitor for suspicious activity: Monitor system logs and network traffic for suspicious activity, to detect and prevent malicious activity.
+Severity:
+Severity: High
+
+Justification: The attack described is a classic example of lateral movement, where the attacker is trying to move through the network to gain access to the target system. This type of attack can have significant security risks, including data encryption and data destruction. Implementing strong password policies, using MFA, regularly updating and patching systems, implementing a least-privilege principle, and monitoring for suspicious activity can help prevent this type of attack and mitigate the associated risks.
+
+######################################################################################################################################
+
+Explain MITRE ATT&CK technique T1566.001 and describe how an organisation could defend against it.
+Based on the provided information, I will explain the MITRE ATT&CK technique T1566.001 and describe how an organization could defend against it.
+
+MITRE ATT&CK Technique T1566.001:
+
+T1566.001 is a technique under the "Impair Defenses" tactic, which is a part of the MITRE ATT&CK framework. The technique is named "Modify System Image." This technique involves an adversary modifying the system image to evade detection or make it more difficult for defenders to identify malicious activity.
+
+Description:
+
+The adversary may modify the system image by changing the operating system, software, or firmware to make it more difficult for defenders to identify malicious activity. This can include modifying system files, registry keys, or other system components to evade detection by security tools or to make it more difficult for defenders to understand the system's behavior.
+
+Defense:
+
+To defend against this technique, an organization can take the following measures:
+
+Implement a robust configuration management process (CIS Control 1.1): This involves maintaining accurate and up-to-date configuration files and ensuring that all systems are configured consistently. This can help detect any unauthorized changes to the system image.
+Use a trusted boot process (CIS Control 1.2): This involves ensuring that the system boots from a trusted source, such as a trusted boot loader or a trusted operating system image. This can help prevent an adversary from modifying the system image during the boot process.
+Implement a robust monitoring and logging process (CIS Control 7.1): This involves collecting and analyzing system logs to detect any unauthorized changes to the system image. This can help identify any malicious activity and alert defenders to take action.
+Use a security information and event management (SIEM) system (CIS Control 7.2): This involves collecting and analyzing system logs and other security-related data to detect any unauthorized changes to the system image. This can help identify any malicious activity and alert defenders to take action.
+Implement a robust patch management process (CIS Control 4.1): This involves ensuring that all systems are up-to-date with the latest patches and updates. This can help prevent an adversary from exploiting known vulnerabilities in the system image.
+Severity:
+
+The severity of this technique is High. An adversary who successfully modifies the system image can evade detection and make it more difficult for defenders to identify malicious activity.
+
+Remediation:
+
+To remediate this technique, an organization should:
+
+Review and update their configuration management process to ensure that all systems are configured consistently.
+Implement a trusted boot process to ensure that the system boots from a trusted source.
+Review and update their monitoring and logging process to ensure that all system logs are collected and analyzed.
+Implement a SIEM system to collect and analyze system logs and other security-related data.
+Review and update their patch management process to ensure that all systems are up-to-date with the latest patches and updates.
+By implementing these measures, an organization can reduce the risk of an adversary modifying the system image and make it more difficult for them to evade detection.
+
+How does T1059, Command and Scripting Interpreter, commonly feature in cyber attacks?
+Based on the provided information and my cybersecurity knowledge, I can explain how T1059, Command and Scripting Interpreter, commonly features in cyber attacks.
+
+Common Features in Cyber Attacks:
+
+T1059, Command and Scripting Interpreter, is a technique that involves an adversary abusing command and script interpreters to execute commands, scripts, or binaries. This technique is commonly featured in cyber attacks due to its versatility and ease of use.
+
+Abuse of Command-Line Interfaces:
+
+Adversaries may abuse command-line interfaces (CLI) on various platforms, including Windows, macOS, Linux, and network devices. This can include using built-in command-line interfaces such as Windows Command Shell, Unix Shell, or PowerShell, as well as cross-platform interpreters like Python, JavaScript, and Visual Basic.
+
+Abuse of Scripting Interpreters:
+
+Adversaries may also abuse scripting interpreters to automate tasks and extend functionality beyond the command set included in the network OS. This can include using scripting languages like Python, JavaScript, or Visual Basic to execute malicious commands or payloads.
+
+Common Tactics:
+
+T1059 is commonly used in various tactics, including:
+
+Initial Access: Adversaries may use T1059 to execute commands or scripts embedded in initial access payloads delivered to victims as lure documents or as secondary payloads downloaded from an existing C2.
+Remote Execution: Adversaries may use T1059 to execute commands or scripts through interactive terminals/shells or remote services, such as telnet or SSH.
+Network Device Manipulation: Adversaries may use T1059 to manipulate network devices, such as changing how they behave and operate, or disabling security features or logging to avoid detection.
+Platforms Affected:
+
+T1059 can affect various platforms, including:
+
+Windows: Adversaries may use T1059 to abuse Windows Command Shell, PowerShell, or other command-line interfaces.
+macOS: Adversaries may use T1059 to abuse Unix Shell or other command-line interfaces.
+Linux: Adversaries may use T1059 to abuse Unix Shell or other command-line interfaces.
+Network Devices: Adversaries may use T1059 to abuse scripting or built-in command-line interpreters on network devices.
+Detection Strategies:
+
+To detect T1059, defenders can use various detection strategies, including:
+
+Behavioral Detection: Defenders can use behavioral detection techniques to identify suspicious activity, such as unusual command-line interface usage or scripting activity.
+Network Traffic Analysis: Defenders can use network traffic analysis to identify suspicious network activity, such as unauthorized access to network devices or unusual command-line interface usage.
+System Logging: Defenders can use system logging to identify suspicious system activity, such as unusual command-line interface usage or scripting activity.
+Severity:
+
+The severity of T1059 is High. An adversary who successfully abuses command and script interpreters can execute arbitrary commands, scripts, or binaries, which can lead to significant compromise of the system or network.
+
+Remediation:
+
+To remediate T1059, defenders can take various measures, including:
+
+Implementing robust configuration management: Defenders can implement robust configuration management to ensure that all systems are configured consistently and securely.
+Implementing robust monitoring and logging: Defenders can implement robust monitoring and logging to detect suspicious activity and identify potential threats.
+Implementing robust patch management: Defenders can implement robust patch management to ensure that all systems are up-to-date with the latest patches and updates.
+Implementing robust access controls: Defenders can implement robust access controls to ensure that only authorized users have access to sensitive systems or data.
+By implementing these measures, defenders can reduce the risk of T1059 and prevent adversaries from abusing command and script interpreters to execute malicious commands or payloads.
+
+What security controls would help protect an organisation against phishing?
+Based on the provided information and my cybersecurity knowledge, I can explain the security controls that would help protect an organization against phishing.
+
+Phishing Threat:
+
+Phishing is a type of social engineering attack where an adversary attempts to trick a user into revealing sensitive information, such as login credentials or financial information, by masquerading as a trusted entity. Phishing attacks can be delivered through various channels, including email, text messages, or websites.
+
+Security Controls:
+
+To protect an organization against phishing, the following security controls can be implemented:
+
+Implement a robust email filtering system (CIS Control 7.1): This involves using email filtering systems to detect and block phishing emails. Email filtering systems can use various techniques, such as keyword filtering, sender reputation filtering, and content filtering, to detect and block phishing emails.
+Implement a robust web filtering system (CIS Control 7.2): This involves using web filtering systems to detect and block phishing websites. Web filtering systems can use various techniques, such as URL filtering, content filtering, and reputation filtering, to detect and block phishing websites.
+Implement a robust user education program (CIS Control 1.2): This involves educating users on how to identify and avoid phishing attacks. User education programs can include training on how to recognize phishing emails and websites, how to use strong passwords, and how to report suspicious activity.
+Implement a robust incident response plan (CIS Control 7.3): This involves having a plan in place to respond to phishing attacks. Incident response plans can include procedures for detecting and responding to phishing attacks, as well as procedures for containing and eradicating the attack.
+Implement a robust access control system (CIS Control 1.1): This involves implementing access controls to restrict access to sensitive information and systems. Access control systems can include procedures for authenticating and authorizing users, as well as procedures for granting and revoking access to sensitive information and systems.
+MITRE ATT&CK Techniques:
+
+The following MITRE ATT&CK techniques can be used to implement the security controls mentioned above:
+
+T1566.001 - Modify System Image (MITRE ATT&CK): This technique involves modifying the system image to evade detection or make it more difficult for defenders to identify malicious activity. Implementing a robust email filtering system can help detect and block phishing emails that attempt to modify the system image.
+T1059 - Command and Scripting Interpreter (MITRE ATT&CK): This technique involves abusing command and script interpreters to execute commands, scripts, or binaries. Implementing a robust web filtering system can help detect and block phishing websites that attempt to execute malicious commands or scripts.
+T1701 - Command and Scripting Interpreter (MITRE ATT&CK): This technique involves abusing command and script interpreters to execute commands, scripts, or binaries. Implementing a robust user education program can help educate users on how to identify and avoid phishing attacks that attempt to execute malicious commands or scripts.
+Severity:
+
+The severity of phishing attacks is High. Phishing attacks can result in significant financial losses, reputational damage, and intellectual property theft.
+
+Remediation:
+
+To remediate phishing attacks, the following measures can be taken:
+
+Implement a robust email filtering system (CIS Control 7.1): This involves using email filtering systems to detect and block phishing emails.
+Implement a robust web filtering system (CIS Control 7.2): This involves using web filtering systems to detect and block phishing websites.
+Implement a robust user education program (CIS Control 1.2): This involves educating users on how to identify and avoid phishing attacks.
+Implement a robust incident response plan (CIS Control 7.3): This involves having a plan in place to respond to phishing attacks.
+Implement a robust access control system (CIS Control 1.1): This involves implementing access controls to restrict access to sensitive information and systems.
+By implementing these measures, an organization can reduce the risk of phishing attacks and protect its users from these types of attacks.
+
+An organisation suspects compromised user credentials. What steps should its security team take?
+Based on the provided information and my cybersecurity knowledge, I can explain the steps that the security team should take to address the suspected compromised user credentials.
+
+Initial Response:
+
+The security team should immediately take the following steps:
+
+Contain the issue: The security team should isolate the affected users and systems to prevent further compromise.
+Gather information: The security team should collect information about the suspected compromised user credentials, including the type of credentials, the systems or applications affected, and the potential impact.
+Notify stakeholders: The security team should notify relevant stakeholders, including management, IT, and other teams, about the suspected compromised user credentials.
+Investigation and Analysis:
+
+The security team should conduct an investigation and analysis to determine the cause and scope of the issue. This may involve:
+
+Reviewing system logs: The security team should review system logs to identify any suspicious activity or unauthorized access.
+Analyzing network traffic: The security team should analyze network traffic to identify any malicious activity or communication with known threat actors.
+Conducting user interviews: The security team should conduct interviews with the affected users to gather information about their activities and potential vulnerabilities.
+Remediation:
+
+The security team should take the following remediation steps:
+
+Reset user credentials: The security team should reset the user credentials for the affected users and ensure that they are using strong, unique passwords.
+Implement additional security controls: The security team should implement additional security controls, such as multi-factor authentication, to prevent similar incidents in the future.
+Provide user education: The security team should provide user education on secure practices for managing credentials, including avoiding storing sensitive passwords in browsers and using password managers securely.
+Framework Controls:
+
+The following framework controls are relevant to this scenario:
+
+MITRE ATT&CK Object Type: relationship (f780f9d8-1baa-41b7-b7a1-acba717df0ab): This control provides guidance on training users to identify aspects of phishing attempts, including entering credentials into a site with an incorrect domain.
+MITRE ATT&CK Object Type: relationship (92cfd4ff-3a37-485a-a0bf-4ee3996da44b): This control provides guidance on providing user training on secure practices for managing credentials, including avoiding storing sensitive passwords in browsers and using password managers securely.
+MITRE ATT&CK Object Type: relationship (079911c5-0db9-4eb2-ab85-6ed6e118fbbc): This control provides guidance on training users on what device administrator permission request prompts look like and how to avoid granting permissions on phishing popups.
+GDPR Art. 46:
+
+The GDPR Art. 46 provides guidance on the transfer of personal data to a third country or international organization. In this scenario, the security team should ensure that any transfer of personal data is done in accordance with the GDPR Art. 46, including providing appropriate safeguards and enforceable rights and effective legal remedies.
+
+Severity:
+
+The severity of this issue is High. Compromised user credentials can result in significant financial losses, reputational damage, and intellectual property theft.
+
+Remediation:
+
+To remediate this issue, the security team should take the steps outlined above, including containing the issue, gathering information, notifying stakeholders, conducting an investigation and analysis, and implementing additional security controls.
+
+How could an organisation use MITRE ATT&CK alongside NIST CSF to improve its incident response?
+Based on the provided information and my cybersecurity knowledge, I can explain how an organization can use MITRE ATT&CK alongside NIST CSF to improve its incident response.
+
+MITRE ATT&CK and NIST CSF:
+
+MITRE ATT&CK is a comprehensive knowledge base of adversary tactics, techniques, and procedures (TTPs) that can be used to improve incident response. NIST CSF is a framework that provides guidelines for identifying, assessing, and mitigating cybersecurity risks.
+
+Using MITRE ATT&CK to Improve Incident Response:
+
+An organization can use MITRE ATT&CK to improve its incident response by:
+
+Identifying potential TTPs: MITRE ATT&CK provides a comprehensive list of TTPs that can be used to identify potential threats. By using this information, an organization can identify potential TTPs that may be used by adversaries to compromise its systems.
+Developing detection strategies: MITRE ATT&CK provides detection strategies for various TTPs. By using this information, an organization can develop detection strategies to identify and respond to potential threats.
+Improving incident response plans: MITRE ATT&CK provides information on how to respond to various TTPs. By using this information, an organization can improve its incident response plans to respond to potential threats.
+Using NIST CSF to Improve Incident Response:
+
+NIST CSF provides guidelines for identifying, assessing, and mitigating cybersecurity risks. An organization can use NIST CSF to improve its incident response by:
+
+Identifying and assessing risks: NIST CSF provides guidelines for identifying and assessing cybersecurity risks. By using this information, an organization can identify and assess potential risks to its systems.
+Developing risk mitigation strategies: NIST CSF provides guidelines for developing risk mitigation strategies. By using this information, an organization can develop risk mitigation strategies to mitigate potential risks to its systems.
+Improving incident response plans: NIST CSF provides guidelines for improving incident response plans. By using this information, an organization can improve its incident response plans to respond to potential threats.
+Combining MITRE ATT&CK and NIST CSF:
+
+An organization can combine MITRE ATT&CK and NIST CSF to improve its incident response by:
+
+Using MITRE ATT&CK to identify potential TTPs: MITRE ATT&CK provides a comprehensive list of TTPs that can be used to identify potential threats. By using this information, an organization can identify potential TTPs that may be used by adversaries to compromise its systems.
+Using NIST CSF to identify and assess risks: NIST CSF provides guidelines for identifying and assessing cybersecurity risks. By using this information, an organization can identify and assess potential risks to its systems.
+Developing detection strategies and risk mitigation strategies: By using the information from MITRE ATT&CK and NIST CSF, an organization can develop detection strategies and risk mitigation strategies to identify and respond to potential threats.
+Example:
+
+An organization uses MITRE ATT&CK to identify potential TTPs that may be used by adversaries to compromise its systems. The organization then uses NIST CSF to identify and assess potential risks to its systems. Based on this information, the organization develops detection strategies and risk mitigation strategies to identify and respond to potential threats.
+
+Severity:
+
+The severity of this issue is High. Improving incident response plans can significantly reduce the risk of cybersecurity breaches and data loss.
+
+Remediation:
+
+To remediate this issue, the organization should:
+
+Use MITRE ATT&CK to identify potential TTPs: The organization should use MITRE ATT&CK to identify potential TTPs that may be used by adversaries to compromise its systems.
+Use NIST CSF to identify and assess risks: The organization should use NIST CSF to identify and assess potential risks to its systems.
+Develop detection strategies and risk mitigation strategies: The organization should develop detection strategies and risk mitigation strategies to identify and respond to potential threats.
+By following these steps, the organization can improve its incident response plans and reduce the risk of cybersecurity breaches and data loss.
+
+
+
