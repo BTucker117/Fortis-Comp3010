@@ -1,0 +1,12 @@
+{
+    "generated_at_utc": "2026-12-26T20:42:01.957463+00:00",
+    "endpoint": "http://127.0.0.1:8757/chat",
+    "engagement_id": "comp3010-testing-quality",
+    "runs_per_case": 3,
+    "warmups_per_case": 1,
+    "total_measured_responses": 9,
+    "average_response_latency_ms": 2826.989,
+    "median_response_latency_ms": 2751.17,
+    "minimum_response_latency_ms": 2581.43,
+    "maximum_response_latency_ms": 3154.531
+}

@@ -1,4 +1,5 @@
 import uuid
+import re
 from typing import List, Dict, Optional
 
 import chromadb
@@ -50,8 +51,28 @@ def query_user_documents(engagement_id: str, query: str, top_k: int) -> List[Dic
     return _flatten(result)
 
 
-def query_frameworks(query: str, top_k: int, framework: Optional[str] = None) -> List[Dict]:
-    where = {"framework": framework} if framework else None
+
+def query_frameworks(
+    query: str,
+    top_k: int,
+    framework: Optional[str] = None,
+    object_type: Optional[str] = None,
+) -> List[Dict]:
+    """Dense retrieval with optional framework and object-type filters."""
+    conditions = []
+
+    if framework:
+        conditions.append({"framework": framework})
+
+    if object_type:
+        conditions.append({"function": object_type})
+
+    where = None
+    if len(conditions) == 1:
+        where = conditions[0]
+    elif len(conditions) > 1:
+        where = {"$and": conditions}
+
     result = _frameworks.query(
         query_embeddings=[embed_query(query)],
         n_results=top_k,
@@ -116,7 +137,7 @@ def seed_framework_chunks(
                 }.get(framework, "built_in")
             }
 
-            for optional_key in ("title", "version", "source_url", "function", "category"):
+            for optional_key in ("title", "version", "source_url", "function", "category", "attack_id"):
                 if chunk.get(optional_key):
                     meta[optional_key] = chunk[optional_key]
 
@@ -229,15 +250,67 @@ def query_user_documents_hybrid(
     return _rrf_fuse(dense, bm25_hits, top_k, settings.bm25_rrf_k)
 
 
+
 def query_frameworks_hybrid(
-    query: str, top_k: int, candidate_multiplier: int = 4, framework: Optional[str] = None
+    query: str,
+    top_k: int,
+    candidate_multiplier: int = 4,
+    framework: Optional[str] = None,
+    object_type: Optional[str] = None,
 ) -> List[Dict]:
-    """Hybrid retrieval against the framework collection; optional framework
-    filter applies to both the dense where clause and the BM25 predicate."""
-    dense = query_frameworks(query, top_k * candidate_multiplier, framework=framework)
+    """Hybrid retrieval with optional framework and object-type filters."""
+
+    # Exact lookup for explicit MITRE ATT&CK technique IDs.
+    # Avoid relying on semantic similarity to retrieve a known identifier.
+    if framework == "MITRE_ATTACK":
+        match = re.search(r"\bT\d{4}(?:\.\d{3})?\b", query.upper())
+
+        if match:
+            attack_id = match.group(0)
+
+            exact = _frameworks.get(
+                where={
+                    "$and": [
+                        {"framework": "MITRE_ATTACK"},
+                        {"attack_id": attack_id},
+                        {"function": "attack-pattern"},
+                    ]
+                },
+                include=["metadatas", "documents"],
+            )
+
+            if exact["ids"]:
+                return [
+                    {
+                        "id": record_id,
+                        "document": document,
+                        "metadata": metadata,
+                        "distance": 0.0,
+                    }
+                    for record_id, document, metadata in zip(
+                        exact["ids"],
+                        exact["documents"],
+                        exact["metadatas"],
+                    )
+                ][:top_k]
+
+    dense = query_frameworks(
+        query,
+        top_k * candidate_multiplier,
+        framework=framework,
+        object_type=object_type,
+    )
 
     def _pred(meta) -> bool:
-        return framework is None or (meta or {}).get("framework") == framework
+        meta = meta or {}
+
+        if framework and meta.get("framework") != framework:
+            return False
+
+        if object_type and meta.get("function") != object_type:
+            return False
+
+        return True
 
     def _getter():
         """Retrieve framework records in batches to avoid SQLite variable limits."""
@@ -263,15 +336,26 @@ def query_frameworks_hybrid(
 
         return results
 
+    # Keep separate BM25 indexes for different object-type filters.
+    index_key = framework or "_all"
+    if object_type:
+        index_key = f"{index_key}::{object_type}"
+
     bm25_hits = bm25_index.search(
         FRAMEWORKS_COLLECTION,
-        framework or "_all",
+        index_key,
         _getter,
         query,
         top_k * candidate_multiplier,
         where_pred=_pred,
     )
-    return _rrf_fuse(dense, bm25_hits, top_k, settings.bm25_rrf_k)
+
+    return _rrf_fuse(
+        dense,
+        bm25_hits,
+        top_k,
+        settings.bm25_rrf_k,
+    )
 
 
 def _flatten(result: Dict) -> List[Dict]:

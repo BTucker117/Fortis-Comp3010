@@ -1,0 +1,136 @@
+{
+  "cases": [
+    {
+      "id": "KEV-001",
+      "framework": "CISA_KEV",
+      "query": "Find the CISA KEV record for CVE-2019-0880",
+      "expected_id": "CVE-2019-0880"
+    },
+    {
+      "id": "KEV-002",
+      "framework": "CISA_KEV",
+      "query": "Retrieve the known exploited vulnerability entry CVE-2019-0880",
+      "expected_id": "CVE-2019-0880"
+    },
+    {
+      "id": "KEV-003",
+      "framework": "CISA_KEV",
+      "query": "Find the CISA KEV record for CVE-2018-8440",
+      "expected_id": "CVE-2018-8440"
+    },
+    {
+      "id": "KEV-004",
+      "framework": "CISA_KEV",
+      "query": "Retrieve the known exploited vulnerability entry CVE-2018-8440",
+      "expected_id": "CVE-2018-8440"
+    },
+    {
+      "id": "KEV-005",
+      "framework": "CISA_KEV",
+      "query": "Find the CISA KEV record for CVE-2019-0543",
+      "expected_id": "CVE-2019-0543"
+    },
+    {
+      "id": "KEV-006",
+      "framework": "CISA_KEV",
+      "query": "Retrieve the known exploited vulnerability entry CVE-2019-0543",
+      "expected_id": "CVE-2019-0543"
+    },
+    {
+      "id": "KEV-007",
+      "framework": "CISA_KEV",
+      "query": "Find the CISA KEV record for CVE-2018-8414",
+      "expected_id": "CVE-2018-8414"
+    },
+    {
+      "id": "KEV-008",
+      "framework": "CISA_KEV",
+      "query": "Retrieve the known exploited vulnerability entry CVE-2018-8414",
+      "expected_id": "CVE-2018-8414"
+    },
+    {
+      "id": "KEV-009",
+      "framework": "CISA_KEV",
+      "query": "Find the CISA KEV record for CVE-2022-24990",
+      "expected_id": "CVE-2022-24990"
+    },
+    {
+      "id": "KEV-010",
+      "framework": "CISA_KEV",
+      "query": "Retrieve the known exploited vulnerability entry CVE-2022-24990",
+      "expected_id": "CVE-2022-24990"
+    },
+    {
+      "id": "KEV-011",
+      "framework": "CISA_KEV",
+      "query": "Find the CISA KEV record for CVE-2017-8464",
+      "expected_id": "CVE-2017-8464"
+    },
+    {
+      "id": "KEV-012",
+      "framework": "CISA_KEV",
+      "query": "Retrieve the known exploited vulnerability entry CVE-2017-8464",
+      "expected_id": "CVE-2017-8464"
+    },
+    {
+      "id": "ATTACK-001",
+      "framework": "MITRE_ATTACK",
+      "query": "Find ATT&CK technique T1059.001",
+      "expected_id": "T1059.001"
+    },
+    {
+      "id": "ATTACK-002",
+      "framework": "MITRE_ATTACK",
+      "query": "PowerShell execution through a command and scripting interpreter",
+      "expected_id": "T1059.001"
+    },
+    {
+      "id": "ATTACK-003",
+      "framework": "MITRE_ATTACK",
+      "query": "Find ATT&CK technique T1070.003",
+      "expected_id": "T1070.003"
+    },
+    {
+      "id": "ATTACK-004",
+      "framework": "MITRE_ATTACK",
+      "query": "Clearing command history to remove evidence of activity",
+      "expected_id": "T1070.003"
+    },
+    {
+      "id": "ATTACK-005",
+      "framework": "MITRE_ATTACK",
+      "query": "Find ATT&CK technique T1068",
+      "expected_id": "T1068"
+    },
+    {
+      "id": "ATTACK-006",
+      "framework": "MITRE_ATTACK",
+      "query": "Exploiting a vulnerability to gain elevated privileges",
+      "expected_id": "T1068"
+    },
+    {
+      "id": "ATTACK-007",
+      "framework": "MITRE_ATTACK",
+      "query": "Find ATT&CK technique T1218.004",
+      "expected_id": "T1218.004"
+    },
+    {
+      "id": "ATTACK-008",
+      "framework": "MITRE_ATTACK",
+      "query": "Using InstallUtil to execute a malicious .NET assembly",
+      "expected_id": "T1218.004"
+    },
+    {
+      "id": "ATTACK-009",
+      "framework": "MITRE_ATTACK",
+      "query": "Find ATT&CK technique T1566.001",
+      "expected_id": "T1566.001"
+    },
+    {
+      "id": "ATTACK-010",
+      "framework": "MITRE_ATTACK",
+      "query": "Spearphishing an attachment to gain initial access",
+      "expected_id": "T1566.001"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+    "generated_at_utc": "2026-12-26T20:34:39.619248+00:00",
+    "runs_per_case": 3,
+    "top_k": 5,
+    "total_measured_queries": 66,
+    "frameworks": {
+        "CISA_KEV": {
+            "queries_tested": 36,
+            "hit_rate_at_5_percent": 100.0,
+            "mean_reciprocal_rank": 0.5167,
+            "average_latency_ms": 76.507,
+            "median_latency_ms": 74.84,
+            "unique_records_tested": 6,
+            "unique_records_retrieved": 6,
+            "retrieval_coverage_percent": 100.0
+        },
+        "MITRE_ATTACK": {
+            "queries_tested": 30,
+            "hit_rate_at_5_percent": 40.0,
+            "mean_reciprocal_rank": 0.35,
+            "average_latency_ms": 164.45,
+            "median_latency_ms": 161.702,
+            "unique_records_tested": 5,
+            "unique_records_retrieved": 4,
+            "retrieval_coverage_percent": 80.0
+        }
+    }
+}

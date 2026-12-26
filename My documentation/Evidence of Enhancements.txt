@@ -859,3 +859,15 @@ Remediation Due Date: 2022-06-13
 Required Action: Apply updates per vendor instructions.
 
 Note: The fields "Known Ransomware Campaign Use" and "Notes" are unavailable for this CVE.
+
+
+Retrieval Enhancement
+
+Metric			Before enhancement	After enhancement
+ATT&CK Hit Rate@5	40%			90%
+ATT&CK MRR		0.35			0.85
+ATT&CK coverage		80%			100%
+ATT&CK median latency	143.80 ms		87.07 ms
+KEV Hit Rate@5		100%			100%
+
+

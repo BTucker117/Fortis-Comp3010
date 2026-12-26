@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "RESPONSE-001",
+      "message": "Explain the security risks associated with running PowerShell commands from an untrusted source and provide suitable defensive recommendations."
+    },
+    {
+      "id": "RESPONSE-002",
+      "message": "Explain how an organisation can reduce the risk of phishing attacks and identify relevant MITRE ATT&CK techniques."
+    },
+    {
+      "id": "RESPONSE-003",
+      "message": "Describe the importance of vulnerability management and explain how an organisation should prioritise known exploited vulnerabilities."
+    }
+  ]
+}

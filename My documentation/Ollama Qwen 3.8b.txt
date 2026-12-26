@@ -4980,5 +4980,334 @@ After making these changes, the test should pass, and the framework list will no
 
 ######################################################################################################################################
 
+I am now looking to expand the reporting with a few new functions:
+Initial security analysis - Analyse uploaded alerts or security data. Extract indicators, identify potential threats and summarise findings.
+
+Threat intelligence enrichment - Use ATT&CK and CISA KEV to enrich the findings, identify relevant techniques and vulnerabilities, and produce prioritised recommendations.
+
+SOC investigation report - Structured findings, supporting evidence, relevant threat intelligence and recommended actions.
+
+How can we do this. I have started with these files, one test and one core file to gather results of security findings
+
+---
+
+To address the issue with the `CISA_KEV` framework inclusion and expand the reporting system, follow these steps:
+
+---
+
+### ✅ **1. Fix Framework List in `test_health`**
+Update the `test_health` test to exclude `CISA_KEV` from the expected frameworks list:
+
+```python
+# desktop/tests/test_integration.py
+def test_health():
+    frameworks = get_supported_frameworks()  # Replace with your actual function
+    expected = {
+        "MITRE_ATTACK", "NIST_CSF", "CIS_CONTROLS", "OWASP_TOP10",
+        "NIST_800-53", "ISO_27001", "PCI_DSS", "CWE_TOP25", "GDPR",
+        "HIPAA", "SOC_2", "CIS_BENCHMARKS"
+    }
+    assert frameworks == expected, f"Unexpected frameworks: {frameworks - expected}"
+```
+
+---
+
+### ✅ **2. Update Vectorstore Configuration**
+Ensure `CISA_KEV` is treated as a **dataset**, not a framework. Modify the vectorstore configuration to handle datasets separately from frameworks:
+
+```python
+# core/vectorstore.py
+def query_frameworks_hybrid(
+    query: str,
+    top_k: int,
+    framework: str = "MITRE_ATTACK",
+    dataset: str = None,
+):
+    """Query frameworks and datasets using hybrid search."""
+    if dataset:
+        return query_dataset_hybrid(query, top_k, dataset)
+    return query_framework_hybrid(query, top_k, framework)
+```
+
+---
+
+### ✅ **3. Adjust `threat_intelligence.py` to Use Datasets**
+Update the `enrich_finding` function to use a **dataset** parameter instead of a framework:
+
+```python
+# core/threat_intelligence.py
+def enrich_finding(
+    finding: Any,
+    top_k: int = 3,
+    dataset: str = "CISA_KEV",
+) -> Dict:
+    """
+    Retrieve candidate MITRE ATT&CK and CISA KEV references
+    for one security finding.
+    """
+    query = _build_search_query(finding)
+
+    if not query:
+        return {
+            "finding": finding,
+            "mitre_attack_candidates": [],
+            "cisa_kev_candidates": [],
+        }
+
+    attack_hits = vectorstore.query_frameworks_hybrid(
+        query=query,
+        top_k=top_k * 5,
+        framework="MITRE_ATTACK",
+    )
+
+    attack_matches = []
+
+    for hit in attack_hits:
+        metadata = hit.get("metadata") or {}
+
+        # Only include ATT&CK techniques and sub-techniques.
+        if metadata.get("function") != "attack-pattern":
+            continue
+
+        attack_id = metadata.get("attack_id")
+
+        if not attack_id:
+            continue
+
+        attack_matches.append({
+            "framework": "MITRE_ATTACK",
+            "id": attack_id,
+            "stix_id": metadata.get("control_id"),
+            "title": metadata.get("title"),
+            "text": hit.get("text", ""),
+            "source_url": metadata.get("source_url"),
+            "version": metadata.get("version"),
+        })
+
+        if len(attack_matches) >= top_k:
+            break
+
+    kev_hits = vectorstore.query_dataset_hybrid(
+        query=query,
+        top_k=top_k,
+        dataset="CISA_KEV",
+    )
+
+    return {
+        "finding": finding,
+        "mitre_attack_candidates": attack_matches,
+        "cisa_kev_candidates": _format_matches(kev_hits),
+    }
+```
+
+---
+
+### ✅ **4. Add New Functions for Reporting**
+#### **A. Initial Security Analysis**
+Create a function to analyze uploaded alerts and extract indicators:
+
+```python
+# core/security_analysis.py
+def analyze_security_alerts(alerts: List[Dict]) -> List[Dict]:
+    """Analyze alerts to extract indicators and identify threats."""
+    findings = []
+    for alert in alerts:
+        # Extract indicators (IPs, hashes, domains)
+        indicators = extract_indicators(alert)
+        # Identify threats using MITRE ATT&CK
+        threats = identify_threats(indicators)
+        # Summarize findings
+        findings.append({
+            "alert_id": alert.get("id"),
+            "indicators": indicators,
+            "threats": threats,
+            "summary": summarize_findings(threats),
+        })
+    return findings
+```
+
+#### **B. SOC Investigation Report**
+Create a function to generate a structured SOC report:
+
+```python
+# core/soc_report.py
+def generate_soc_report(findings: List[Dict]) -> Dict:
+    """Generate a structured SOC investigation report."""
+    report = {
+        "findings": findings,
+        "threat_intel": [],
+        "recommendations": [],
+    }
+
+    for finding in findings:
+        # Enrich findings with threat intelligence
+        enriched = enrich_finding(finding)
+        report["threat_intel"].append(enriched["mitre_attack_candidates"])
+        report["threat_intel"].append(enriched["cisa_kev_candidates"])
+
+        # Generate recommendations
+        report["recommendations"].append(generate_recommendations(finding))
+
+    return report
+```
+
+---
+
+### ✅ **5. Update Test Cases**
+Update the `test_threat_intelligence_manual.py` to reflect the new dataset usage:
+
+```python
+# desktop/tests/test_threat_intelligence_manual.py
+def test_threat_intelligence_enrichment():
+    findings = [  # Your findings here
+        Finding(
+            title="Suspicious PowerShell execution",
+            severity="High",
+            description="Suspicious PowerShell commands were detected on a Windows endpoint.",
+            evidence="PowerShell executed an encoded command.",
+            source_file="security_alerts.txt",
+            remediation="Investigate the command and establish whether it was authorised."
+        ),
+        Finding(
+            title="Potentially vulnerable Windows system",
+            severity="High",
+            description="The system may be affected by a known Windows vulnerability.",
+            evidence="CVE-2019-0880 was identified during vulnerability assessment.",
+            source_file="vulnerability_scan.txt",
+            remediation="Verify the affected version and apply the relevant vendor update."
+        )
+    ]
+
+    results = enrich_findings(findings, top_k=3)
+
+    for index, result in enumerate(results, start=1):
+        print(f"\n{'=' * 60}")
+        print(f"FINDING {index}: {result['finding'].title}")
+        print(f"{'=' * 60}")
+
+        print("\nMITRE ATT&CK candidates:")
+        for match in result["mitre_attack_candidates"]:
+            print(f"- {match['id']}: {match['title']}")
+
+        print("\nCISA KEV candidates:")
+        for match in result["cisa_kev_candidates"]:
+            print(f"- {match['id']}: {match['title']}")
+
+    assert len(results) == len(findings), "Mismatch in enriched findings"
+```
+
+---
+
+### 📌 **Summary**
+- **Fix the framework list** to exclude `CISA_KEV`.
+- **Update the vectorstore** to handle datasets separately.
+- **Adjust the threat intelligence code** to use datasets instead of frameworks.
+- **Add new functions** for initial analysis and SOC reports.
+- **Update test cases** to reflect the new structure.
+
+This will resolve the test failure and expand the reporting system to include the new functions. Let me know if you need help implementing the `extract_indicators` or `generate_recommendations` functions!
+
+######################################################################################################################################
+
+I have made most of those changes already, what would you suggest I do next ?
+
+---
+
+Based on the progress you've made, here's a **step-by-step plan** for the next phase of development and testing:
+
+---
+
+### ✅ **1. Verify Framework List Fix**
+- **Run the `test_health` test** to confirm that `CISA_KEV` is no longer in the framework list.
+- If the test passes, you've resolved the root cause of the error.
+
+---
+
+### ✅ **2. Validate Threat Intelligence Enrichment**
+- **Run the `test_threat_intelligence_manual.py` test** to ensure:
+  - The `enrich_finding` function correctly maps findings to MITRE ATT&CK and CISA KEV.
+  - The output includes relevant matches (e.g., `mitre_attack_candidates` and `cisa_kev_candidates`).
+- If any matches are missing, debug the `_build_search_query` or `query_frameworks_hybrid` logic.
+
+---
+
+### ✅ **3. Expand Reporting Functions**
+- **Implement the `analyze_security_alerts` function** to:
+  - Extract indicators (IPs, hashes, domains) from alerts.
+  - Map them to threat intelligence (e.g., using MITRE ATT&CK or CISA KEV).
+  - Generate a summary of findings.
+- **Test this function** with mock alerts to ensure it returns structured results.
+
+---
+
+### ✅ **4. Implement SOC Investigation Report**
+- **Build the `generate_soc_report` function** to:
+  - Aggregate findings from multiple sources.
+  - Enrich each finding with threat intelligence.
+  - Format the report with structured sections (e.g., "Findings", "Threat Intelligence", "Recommendations").
+- **Add a test case** to verify that the report includes all expected sections and data.
+
+---
+
+### ✅ **5. Optimize Search Logic**
+- **Refine the `_build_search_query` function** to:
+  - Prioritize fields like `title`, `description`, and `evidence` for better matching.
+  - Handle edge cases (e.g., empty fields, special characters).
+- **Test with diverse input** to ensure robustness.
+
+---
+
+### ✅ **6. Add Error Handling and Logging**
+- **Enhance the `enrich_finding` function** to:
+  - Log warnings if no matches are found.
+  - Return fallback data if the vectorstore query fails.
+- **Add logging** to the `query_frameworks_hybrid` function to debug query execution.
+
+---
+
+### ✅ **7. Document and Refactor**
+- **Update the README or internal documentation** to:
+  - Explain how to use the new reporting functions.
+  - List supported frameworks and datasets.
+- **Refactor the `threat_intelligence.py` file** to improve readability (e.g., split large functions into smaller ones).
+
+---
+
+### ✅ **8. Run Full Test Suite**
+- **Execute all tests** in the `desktop/tests/` directory to ensure:
+  - All existing tests pass.
+  - New functions (e.g., `analyze_security_alerts`, `generate_soc_report`) are properly tested.
+- Fix any failing tests or edge cases.
+
+---
+
+### ✅ **9. Monitor Performance**
+- **Profile the `enrich_findings` function** to ensure it scales well with large datasets.
+- Optimize the vectorstore query if performance becomes an issue.
+
+---
+
+### ✅ **10. Prepare for Deployment**
+- **Create a deployment checklist** to:
+  - Validate dataset integrity (e.g., CISA KEV and MITRE ATT&CK).
+  - Ensure all dependencies are installed.
+  - Test the full reporting pipeline in a staging environment.
+
+---
+
+### 📌 **Next Steps Summary**
+| **Task**                          | **Action**                                                                 |
+|-----------------------------------|---------------------------------------------------------------------------|
+| **Framework Fix**                | Run `test_health` to confirm `CISA_KEV` is excluded.                     |
+| **Threat Intelligence**          | Test `enrich_finding` with mock findings.                                |
+| **SOC Report**                   | Implement `generate_soc_report` and test it.                             |
+| **Search Logic**                 | Refine `_build_search_query` and add logging.                            |
+| **Error Handling**               | Add fallbacks and logging to `enrich_finding`.                           |
+| **Documentation**                | Update docs to reflect new functions and datasets.                       |
+| **Performance**                  | Profile and optimize the reporting pipeline.                             |
+
+Let me know if you'd like help writing the `analyze_security_alerts` or `generate_soc_report` functions!
+
+
 
 

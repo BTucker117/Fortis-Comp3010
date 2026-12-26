@@ -107,6 +107,7 @@ def load_attck_data():
 
         attck_data[obj_id] = {
             "id": obj_id,
+            "attack_id": attack_id,
             "text": text,
             "title": name or obj_id,
             "version": obj.get("x_mitre_version", ""),
