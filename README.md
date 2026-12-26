@@ -13,6 +13,11 @@ No Docker. No cloud APIs. One script, one window. All data stays on the
 machine (`%APPDATA%\Fortis` on Windows, `~/.local/share/Fortis` elsewhere) —
 models, vector store, uploads, reports, engagement store, and chat history.
 
+## UPDATED QUICK START
+- Clone the repository to your desktop via GitHub Desktop app. 
+- Go to the root directory Fotris-Comp3010 > start.bat
+- Double click the start.bat file to start Fortis
+
 ## Quick start
 
 ```powershell
